@@ -97,14 +97,6 @@ export default function InvestingClient({ view }: { view: InvestingView }) {
   ) : (
     <InvestingSection title="Personal Equity Portfolio (Coming Soon)">
       <PortfolioPanel snapshot={mockPortfolio} live={false} />
-      <div className="mt-10 space-y-4 text-neutral-300 leading-relaxed">
-        <p className="indent-8">
-          This section is currently under development. No investments have been
-          purchased, and the portfolio is not yet active. Any charts or performance
-          data displayed are placeholders and do not represent actual investment
-          returns.
-        </p>
-      </div>
     </InvestingSection>
   );
 }

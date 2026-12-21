@@ -50,7 +50,7 @@ app/
 │       ├── ProjectFlipCard.tsx       # Project variant — image front, skills + links back
 │       ├── CertFlipCard.tsx          # Certificate variant — image front, skills back
 │       ├── PerformanceChart.tsx      # Recharts line chart + hover tooltip for Investing
-│       └── HoldingsList.tsx          # Holdings allocation cards for Investing
+│       └── HoldingsList.tsx          # Holdings grouped into expandable sector bars for Investing
 │
 ├── sections/
 │   ├── Hero.tsx                 # Name, tagline, CTA links
