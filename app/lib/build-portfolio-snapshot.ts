@@ -1,32 +1,71 @@
 // Orchestrates the full real-data pipeline:
 //
 //   APIStocks -> normalized market data -> transaction ledger
+//   -> trading calendar (benchmark dates where every HELD ticker has a price)
 //   -> daily valuations (split-adjusted) -> public price-return TWR
-//   -> SPY/QQQ benchmark price return -> latest common date
+//   -> SPY/QQQ benchmark price return -> latest calendar date
 //   -> PortfolioSnapshot (existing frontend contract)
 //
-// This module is NOT wired into the public site yet — nothing here is
-// imported by app/sections/Investing.tsx. See the phase report for
-// exactly what remains to make that switch once the ledger is funded.
+// Server-only: called by app/lib/investing-view.ts from the Investing
+// server component. It reads the private ledger and dollar values, and
+// only its percentage-based PortfolioSnapshot output may reach a client.
 
-import { transactions as realTransactions } from "../../data/transactions";
+import "server-only";
+
+import { loadLedger } from "./ledger-source";
 import { ApiStocksProvider } from "./market-data/apistocks";
-import { BENCHMARKS } from "./market-data/config";
+import { BENCHMARKS, MARKET_DATA_PRICE_CONVENTION } from "./market-data/config";
 import { commonDates } from "./market-data/dates";
 import type { MarketDataProvider } from "./market-data/provider";
 import type { PerformancePoint, PortfolioSnapshot } from "./investing";
 import {
+  applyTransaction,
   assemblePerformancePoints,
   buildDailyValuations,
+  buildHeldTradingCalendar,
   computeBenchmarkReturn,
   computeHoldingsSnapshot,
   computePriceReturnTWR,
+  initialLedgerState,
   validateAndSortLedger,
   type PriceHistory,
   type Transaction,
 } from "./portfolio";
 
 export class SnapshotBuildError extends Error {}
+
+type FetchWindow = { ticker: string; start: string; end: string };
+
+/**
+ * The date range each ticker's prices are actually needed for: from its
+ * first BUY/SELL to its last one if the position is closed by the end of
+ * the ledger, or through `dateEnd` if it's still held. Clipped to
+ * [dateStart, dateEnd]. A ticker only needs prices while it's held (see
+ * portfolio/calendar.ts), so fetching outside this window would only
+ * spend API quota, and a ticker that didn't trade yet before the window
+ * (e.g. a later IPO) is never asked for prices it can't have.
+ */
+function tickerFetchWindows(
+  sorted: Transaction[],
+  dateStart: string,
+  dateEnd: string
+): FetchWindow[] {
+  const trades = new Map<string, { first: string; last: string }>();
+  let state = initialLedgerState();
+  for (const t of sorted) {
+    state = applyTransaction(state, t);
+    if (t.type !== "BUY" && t.type !== "SELL") continue;
+    const window = trades.get(t.ticker);
+    if (window) window.last = t.date;
+    else trades.set(t.ticker, { first: t.date, last: t.date });
+  }
+
+  return [...trades].map(([ticker, { first, last }]) => {
+    const stillHeld = (state.shares[ticker] ?? 0) > 1e-9;
+    const end = stillHeld || last > dateEnd ? dateEnd : last;
+    return { ticker, start: first > dateStart ? first : dateStart, end };
+  });
+}
 
 export type BuildSnapshotResult =
   | { status: "not-started" }
@@ -35,7 +74,7 @@ export type BuildSnapshotResult =
 export type BuildSnapshotOptions = {
   /** Injectable for tests; defaults to a real ApiStocksProvider. */
   provider?: MarketDataProvider;
-  /** Injectable for tests; defaults to the real data/transactions.ts ledger. */
+  /** Injectable for tests; defaults to the private ledger (see ledger-source.ts). */
   transactions?: Transaction[];
   /** Defaults to portfolio inception (the first DEPOSIT date). */
   dateStart?: string;
@@ -49,10 +88,6 @@ export type BuildSnapshotOptions = {
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
-}
-
-function hasTicker(t: Transaction): t is Extract<Transaction, { ticker: string }> {
-  return "ticker" in t;
 }
 
 /**
@@ -72,7 +107,7 @@ export async function buildPortfolioSnapshot(
   options: BuildSnapshotOptions = {}
 ): Promise<BuildSnapshotResult> {
   const provider = options.provider ?? new ApiStocksProvider();
-  const transactions = options.transactions ?? realTransactions;
+  const transactions = options.transactions ?? loadLedger();
 
   const sorted = validateAndSortLedger(transactions);
   const firstDeposit = sorted.find((t) => t.type === "DEPOSIT");
@@ -84,47 +119,43 @@ export async function buildPortfolioSnapshot(
   const dateStart = options.dateStart ?? inception;
   const dateEnd = options.dateEnd ?? todayISO();
 
-  const tickers = [...new Set(sorted.filter(hasTicker).map((t) => t.ticker))];
-
   const [holdingFetches, spyPrices, qqqPrices] = await Promise.all([
     Promise.all(
-      tickers.map(async (ticker) => ({
+      tickerFetchWindows(sorted, dateStart, dateEnd).map(async ({ ticker, start, end }) => ({
         ticker,
-        prices: await provider.getDailyCloses(ticker, dateStart, dateEnd),
+        prices: start <= end ? await provider.getDailyCloses(ticker, start, end) : [],
       }))
     ),
     provider.getDailyCloses(BENCHMARKS.sp500.symbol, dateStart, dateEnd),
     provider.getDailyCloses(BENCHMARKS.nasdaq100.symbol, dateStart, dateEnd),
   ]);
 
-  // Trading calendar = dates every required series actually has data
-  // for. A gap in any single symbol's feed is excluded, never papered
-  // over with a fabricated/interpolated price.
-  const activeDates = commonDates([
-    spyPrices,
-    qqqPrices,
-    ...holdingFetches.map((h) => h.prices),
-  ]).filter((d) => d >= inception);
+  const priceHistory: PriceHistory = {};
+  for (const { ticker, prices } of holdingFetches) {
+    priceHistory[ticker] = prices.map((p) => ({ date: p.date, price: p.close }));
+  }
+
+  // Trading calendar = dates both benchmarks have a close for, minus any
+  // date where a position actually held at that close has no price. A
+  // gap is excluded, never papered over with a fabricated/interpolated
+  // price, but a ticker no longer needs prices for dates it wasn't held.
+  const benchmarkDates = commonDates([spyPrices, qqqPrices]).filter((d) => d >= inception);
+  const activeDates = buildHeldTradingCalendar(sorted, benchmarkDates, priceHistory);
 
   if (activeDates.length === 0) {
     throw new SnapshotBuildError(
-      "No common trading date found across portfolio holdings and both benchmarks on or after inception"
+      "No trading date on or after inception where both benchmarks and every held position have a price"
     );
   }
 
   const asOfDate = activeDates[activeDates.length - 1];
   const activeDateSet = new Set(activeDates);
 
-  const priceHistory: PriceHistory = {};
-  for (const { ticker, prices } of holdingFetches) {
-    priceHistory[ticker] = prices.map((p) => ({ date: p.date, price: p.close }));
-  }
-
   const valuations = buildDailyValuations(
     transactions,
     priceHistory,
     activeDates,
-    "split-adjusted"
+    MARKET_DATA_PRICE_CONVENTION
   );
   const portfolioReturn = computePriceReturnTWR(valuations);
 
@@ -150,12 +181,6 @@ export async function buildPortfolioSnapshot(
   const snapshot: PortfolioSnapshot = {
     asOfDate,
     performance,
-    // No real intraday data source in this phase (see the phase
-    // report) — deliberately empty, never fabricated. The frontend
-    // wiring phase should pair the mock -> real switch with the
-    // previously recommended 1D removal / 5D-from-daily-series change,
-    // rather than shipping a snapshot with broken 1D/5D views.
-    intraday: [],
     holdings,
   };
 

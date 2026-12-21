@@ -12,6 +12,18 @@
 
 export const RAPIDAPI_HOST = "apistocks.p.rapidapi.com";
 
+/**
+ * How APIStocks' `Close` history treats stock splits: it is
+ * SPLIT-ADJUSTED (a manual AAPL test around its 2020 4-for-1 split
+ * showed pre-split closes already divided by 4). The Snapshot Builder
+ * passes this to the valuation layer so the ledger's SPLIT transactions
+ * are reconciled against adjusted prices rather than double-applied.
+ * If the provider changes, re-verify this before trusting any chart.
+ * Ledger rule that follows from it: DO record every SPLIT exactly as the
+ * brokerage reports it — see data/transactions.ts.
+ */
+export const MARKET_DATA_PRICE_CONVENTION = "split-adjusted" as const;
+
 /** Name of the server-only environment variable holding the RapidAPI key. */
 export const RAPIDAPI_KEY_ENV_VAR = "RAPIDAPI_KEY";
 

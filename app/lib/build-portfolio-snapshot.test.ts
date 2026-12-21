@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildPortfolioSnapshot, SnapshotBuildError } from "./build-portfolio-snapshot";
 import type { DailyPricePoint, MarketDataProvider } from "./market-data/provider";
 import type { Transaction } from "./portfolio";
@@ -267,7 +267,7 @@ describe("10 — correct asOfDate", () => {
 });
 
 describe("11 — real-series shape matches existing PortfolioSnapshot", () => {
-  it("returns the exact PortfolioSnapshot shape (asOfDate, performance, intraday, holdings)", async () => {
+  it("returns the exact PortfolioSnapshot shape (asOfDate, performance, holdings)", async () => {
     const transactions: Transaction[] = [
       { id: "d1", date: "2026-08-18", type: "DEPOSIT", amount: 1000 },
       { id: "b1", date: "2026-08-18", type: "BUY", ticker: "AAPL", shares: 5, price: 200 },
@@ -283,7 +283,6 @@ describe("11 — real-series shape matches existing PortfolioSnapshot", () => {
 
     expect(typeof result.snapshot.asOfDate).toBe("string");
     expect(Array.isArray(result.snapshot.performance)).toBe(true);
-    expect(Array.isArray(result.snapshot.intraday)).toBe(true);
     expect(Array.isArray(result.snapshot.holdings)).toBe(true);
     for (const p of result.snapshot.performance) {
       expect(typeof p.date).toBe("string");
@@ -319,5 +318,130 @@ describe("12 — split-adjusted valuation path is used", () => {
     for (const point of result.snapshot.performance) {
       expect(point.portfolio).toBeCloseTo(0, 6);
     }
+  });
+});
+
+describe("fix 3 — weekend inception deposit", () => {
+  it("builds from the next trading day instead of throwing", async () => {
+    const transactions: Transaction[] = [
+      { id: "d1", date: "2026-08-15", type: "DEPOSIT", amount: 1000 }, // Saturday
+      { id: "b1", date: "2026-08-17", type: "BUY", ticker: "AAPL", shares: 5, price: 200 },
+    ];
+    const provider = mockProvider({
+      AAPL: series({ "2026-08-17": 200, "2026-08-18": 210 }),
+      SPY: series({ "2026-08-17": 450, "2026-08-18": 452 }),
+      QQQ: series({ "2026-08-17": 380, "2026-08-18": 382 }),
+    });
+
+    const result = await buildPortfolioSnapshot({ transactions, provider, dateEnd: "2026-08-18" });
+    if (result.status !== "ready") throw new Error("expected ready");
+    expect(result.snapshot.performance.map((p) => p.date)).toEqual(["2026-08-17", "2026-08-18"]);
+    expect(result.snapshot.performance[1].portfolio).toBeCloseTo(5, 6);
+  });
+});
+
+describe("fix 4 — each ticker needs prices only while it's held", () => {
+  it("a ticker bought after inception (e.g. a later IPO) keeps the earlier history", async () => {
+    const transactions: Transaction[] = [
+      { id: "d1", date: "2026-08-17", type: "DEPOSIT", amount: 2000 },
+      { id: "b1", date: "2026-08-17", type: "BUY", ticker: "AAPL", shares: 5, price: 200 },
+      { id: "b2", date: "2026-08-19", type: "BUY", ticker: "NEWCO", shares: 10, price: 100 },
+    ];
+    const provider = mockProvider({
+      AAPL: series({ "2026-08-17": 200, "2026-08-18": 220, "2026-08-19": 220, "2026-08-20": 220 }),
+      NEWCO: series({ "2026-08-19": 100, "2026-08-20": 100 }), // first trading day 08-19
+      SPY: series({ "2026-08-17": 450, "2026-08-18": 450, "2026-08-19": 450, "2026-08-20": 450 }),
+      QQQ: series({ "2026-08-17": 380, "2026-08-18": 380, "2026-08-19": 380, "2026-08-20": 380 }),
+    });
+
+    const result = await buildPortfolioSnapshot({ transactions, provider, dateEnd: "2026-08-20" });
+    if (result.status !== "ready") throw new Error("expected ready");
+    expect(result.snapshot.performance.map((p) => p.date)).toEqual([
+      "2026-08-17",
+      "2026-08-18",
+      "2026-08-19",
+      "2026-08-20",
+    ]);
+    // 2000 -> 2100 on 08-18 (AAPL +10% on half the account), flat after.
+    expect(result.snapshot.performance[3].portfolio).toBeCloseTo(5, 6);
+  });
+
+  it("a ticker sold and later delisted does not freeze asOfDate", async () => {
+    const transactions: Transaction[] = [
+      { id: "d1", date: "2026-08-17", type: "DEPOSIT", amount: 1000 },
+      { id: "b1", date: "2026-08-17", type: "BUY", ticker: "GONE", shares: 5, price: 200 },
+      { id: "s1", date: "2026-08-18", type: "SELL", ticker: "GONE", shares: 5, price: 200 },
+    ];
+    const provider = mockProvider({
+      GONE: series({ "2026-08-17": 200 }), // feed ends; the sale filled before the close
+      SPY: series({ "2026-08-17": 450, "2026-08-18": 450, "2026-08-19": 450, "2026-08-20": 450 }),
+      QQQ: series({ "2026-08-17": 380, "2026-08-18": 380, "2026-08-19": 380, "2026-08-20": 380 }),
+    });
+
+    const result = await buildPortfolioSnapshot({ transactions, provider, dateEnd: "2026-08-20" });
+    if (result.status !== "ready") throw new Error("expected ready");
+    expect(result.snapshot.asOfDate).toBe("2026-08-20"); // was frozen at 08-17
+    expect(result.snapshot.holdings).toEqual([]);
+  });
+
+  it("fetches each ticker only from its first trade, and a closed one only to its last", async () => {
+    const transactions: Transaction[] = [
+      { id: "d1", date: "2026-08-03", type: "DEPOSIT", amount: 5000 },
+      { id: "b1", date: "2026-08-05", type: "BUY", ticker: "HELD", shares: 1, price: 100 },
+      { id: "b2", date: "2026-08-10", type: "BUY", ticker: "SOLD", shares: 1, price: 100 },
+      { id: "s2", date: "2026-08-12", type: "SELL", ticker: "SOLD", shares: 1, price: 100 },
+    ];
+    const flat = (from: string, to: string) =>
+      series(
+        Object.fromEntries(
+          ["2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07",
+           "2026-08-10", "2026-08-11", "2026-08-12", "2026-08-13", "2026-08-14"]
+            .filter((d) => d >= from && d <= to)
+            .map((d) => [d, 100])
+        )
+      );
+    const provider = mockProvider({
+      HELD: flat("2026-08-05", "2026-08-14"),
+      SOLD: flat("2026-08-10", "2026-08-12"),
+      SPY: flat("2026-08-03", "2026-08-14"),
+      QQQ: flat("2026-08-03", "2026-08-14"),
+    });
+
+    await buildPortfolioSnapshot({ transactions, provider, dateEnd: "2026-08-14" });
+    expect(provider.getDailyCloses).toHaveBeenCalledWith("HELD", "2026-08-05", "2026-08-14");
+    expect(provider.getDailyCloses).toHaveBeenCalledWith("SOLD", "2026-08-10", "2026-08-12");
+    expect(provider.getDailyCloses).toHaveBeenCalledWith("SPY", "2026-08-03", "2026-08-14");
+  });
+});
+
+describe("step 2 — default ledger comes from PORTFOLIO_LEDGER_JSON", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("uses the env ledger when no transactions are injected", async () => {
+    vi.stubEnv(
+      "PORTFOLIO_LEDGER_JSON",
+      JSON.stringify([
+        { id: "d1", date: "2026-08-18", type: "DEPOSIT", amount: 1000 },
+        { id: "b1", date: "2026-08-18", type: "BUY", ticker: "AAPL", shares: 5, price: 200 },
+      ])
+    );
+    const provider = mockProvider({
+      AAPL: series({ "2026-08-18": 200, "2026-08-19": 220 }),
+      SPY: series({ "2026-08-18": 450, "2026-08-19": 450 }),
+      QQQ: series({ "2026-08-18": 380, "2026-08-19": 380 }),
+    });
+
+    const result = await buildPortfolioSnapshot({ provider, dateEnd: "2026-08-19" });
+    if (result.status !== "ready") throw new Error("expected ready");
+    expect(result.snapshot.performance[1].portfolio).toBeCloseTo(10, 6);
+  });
+
+  it("falls back to the committed empty ledger (not-started) when the env var is unset", async () => {
+    vi.stubEnv("PORTFOLIO_LEDGER_JSON", "");
+    const provider = mockProvider({});
+    await expect(buildPortfolioSnapshot({ provider })).resolves.toEqual({ status: "not-started" });
+    expect(provider.getDailyCloses).not.toHaveBeenCalled();
   });
 });

@@ -16,10 +16,17 @@
 //     external cash flows.
 //   - DEPOSIT/WITHDRAWAL are the only external cash flows.
 //   - DIVIDEND is investment return credited to cash, not a deposit.
-//   - SPLIT never rewrites a historical BUY/SELL — it prospectively
-//     adjusts share count from its effective date forward. Price data
-//     fed into the engine for a split ticker must be RAW/unadjusted;
-//     see the split-adjustment note in app/lib/portfolio/types.ts.
+//   - SPLIT: DO record every stock split, exactly as the brokerage
+//     reports it (date = the split's effective date, ratio = [new, old]).
+//     Enter every BUY/SELL with the share count and price actually
+//     traded at the time, never "adjusted" numbers. The market data is
+//     split-ADJUSTED Close (see MARKET_DATA_PRICE_CONVENTION in
+//     app/lib/market-data/config.ts); the engine reconciles the two
+//     itself, so nothing here should be pre-converted. A missing SPLIT
+//     makes every valuation of that ticker wrong, and a post-split SELL
+//     of the new share count would fail validation as an oversell.
+//   - A transaction dated on a weekend or market holiday is fine: it
+//     takes effect on the next trading date.
 //
 // Example shape (NOT real data — do not uncomment as-is):
 //

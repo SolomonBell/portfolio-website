@@ -3,21 +3,21 @@
 // An index/ETF has no external cash flows of its own — its own return
 // *is* its time-weighted return, trivially, since there's only ever one
 // "holder." So no cash-flow simulation is needed here: this is a plain
-// rebase of a total-return series to 0% at its first point.
+// rebase of the series to 0% at its first point.
 //
 //   benchmarkReturn_t = benchmarkValue_t / benchmarkValue_start - 1
 //
-// `series` must already be a TOTAL-RETURN series (dividend/distribution
-// adjusted), not a raw price series — see the note in types.ts and the
-// architecture report. Which literal symbol/provider supplies that
-// series (e.g. an ETF proxy such as SPY, or an actual index) is a
-// concern for the future market-data adapter, not this module.
+// The result is whatever kind of return `series` is. Today that's SPY/QQQ
+// split-adjusted `Close`, i.e. PRICE return (dividends excluded), which
+// matches the portfolio's public `computePriceReturnTWR` metric. Feed it
+// a total-return series only together with switching the portfolio to
+// `computeTWR` (see twr.ts) — never mix the two.
 
 import type { TWRPoint } from "./twr";
 
 export type BenchmarkPoint = {
   date: string;
-  /** Total-return index/price value on this date. */
+  /** Index/ETF level on this date (price or total return; see above). */
   value: number;
 };
 

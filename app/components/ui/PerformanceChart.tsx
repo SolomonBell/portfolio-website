@@ -16,24 +16,24 @@ import {
   formatAxisDate,
   formatPercent,
   formatTooltipDate,
-  getHourTicks,
   getMonthTicks,
   getTradingDayTicks,
   getYearTicks,
   type PerformancePoint,
   type RangeKey,
+  type SeriesMetaList,
 } from "../../lib/investing";
 
 function ChartTooltip({
   active,
   payload,
   label,
-  range,
+  series,
 }: {
   active?: boolean;
   payload?: { dataKey: string; value: number }[];
   label?: string;
-  range: RangeKey;
+  series: SeriesMetaList;
 }) {
   if (!active || !payload?.length || !label) return null;
 
@@ -41,15 +41,15 @@ function ChartTooltip({
 
   // Highest return first, lowest last, for this specific hovered date.
   // Array.prototype.sort is stable, so equal values keep SERIES_META's
-  // original order (Placeholder Portfolio, S&P 500, NASDAQ-100) as the
+  // original order (portfolio, S&P 500, Nasdaq-100) as the
   // deterministic tie-break, with no extra logic needed.
-  const sortedSeries = [...SERIES_META].sort(
+  const sortedSeries = [...series].sort(
     (a, b) => (byKey[b.key] ?? 0) - (byKey[a.key] ?? 0)
   );
 
   return (
     <div className="rounded-xl border border-white/10 bg-neutral-900/95 px-4 py-3 text-sm shadow-lg backdrop-blur">
-      <p className="text-xs text-neutral-400">{formatTooltipDate(label, range)}</p>
+      <p className="text-xs text-neutral-400">{formatTooltipDate(label)}</p>
       <div className="mt-2 space-y-1">
         {sortedSeries.map((s) => (
           <div key={s.key} className="flex items-center gap-2">
@@ -71,16 +71,19 @@ function ChartTooltip({
 export default function PerformanceChart({
   data,
   range,
+  series = SERIES_META,
 }: {
   data: PerformancePoint[];
   range: RangeKey;
+  /** Line labels/colors: placeholder labels by default, or the live
+   * "S&P 500 (SPY)" / "Nasdaq-100 (QQQ)" labels for real data. */
+  series?: SeriesMetaList;
 }) {
   // Each range has a fixed label unit; candidates come from that unit's
-  // real calendar boundaries (hour / trading day / month / year) so no
+  // real calendar boundaries (trading day / month / year) so no
   // two ticks can ever collapse to the same label. The axis still thins
   // this list for width/collisions via `interval` below.
   const explicitTicks = useMemo(() => {
-    if (range === "1D") return getHourTicks(data);
     if (range === "5D" || range === "1M") return getTradingDayTicks(data);
     if (range === "6M" || range === "YTD" || range === "1Y") return getMonthTicks(data);
     return getYearTicks(data); // "5Y" | "Max"
@@ -114,12 +117,12 @@ export default function PerformanceChart({
           />
           <ReferenceLine y={0} stroke="rgba(255,255,255,0.25)" strokeDasharray="3 3" />
           <Tooltip
-            content={<ChartTooltip range={range} />}
+            content={<ChartTooltip series={series} />}
             cursor={{ stroke: "rgba(255,255,255,0.2)" }}
             wrapperStyle={{ outline: "none" }}
             isAnimationActive={false}
           />
-          {SERIES_META.map((s) => (
+          {series.map((s) => (
             <Line
               key={s.key}
               type="monotone"

@@ -1,50 +1,29 @@
-// Resolves a selected timeframe to a start date — clamped to portfolio
+// Resolves a selected timeframe to its base close — clamped to portfolio
 // inception when the portfolio is younger than the requested range — and
-// rebases the assembled performance series to 0% at that date.
+// rebases the assembled performance series to 0% at that point.
 //
-// This intentionally reuses `rebaseSeries` from ../investing.ts rather
-// than reimplementing the compounding rebase math: the existing
-// client-side range logic already does exactly the right thing for a
-// `PerformancePoint[]` series, real or mock.
+// This intentionally reuses the range-window and rebase helpers from
+// ../investing.ts rather than reimplementing them: the client-side range
+// logic and this engine helper must agree on what each range means, for
+// real or mock data.
 //
 // 1D/5D are deliberately not modeled here — they're intraday concepts,
 // and this engine only produces daily/EOD data (see the approved
 // architecture report's recommendation to drop 1D once real data lands).
 
-import { rebaseSeries, type PerformancePoint } from "../investing";
+import { rangeBaseIndex, rebaseSeries, type PerformancePoint } from "../investing";
 
 export type EngineRangeKey = "1M" | "6M" | "YTD" | "1Y" | "5Y" | "Max";
 
-function nominalRangeStart(range: EngineRangeKey, asOf: Date): Date {
-  const start = new Date(asOf);
-
-  switch (range) {
-    case "1M":
-      start.setUTCMonth(start.getUTCMonth() - 1);
-      return start;
-    case "6M":
-      start.setUTCMonth(start.getUTCMonth() - 6);
-      return start;
-    case "YTD":
-      return new Date(Date.UTC(asOf.getUTCFullYear(), 0, 1));
-    case "1Y":
-      start.setUTCFullYear(start.getUTCFullYear() - 1);
-      return start;
-    case "5Y":
-      start.setUTCFullYear(start.getUTCFullYear() - 5);
-      return start;
-    case "Max":
-      return new Date(0);
-  }
-}
-
 /**
  * `points` must already be a common-dated Portfolio/S&P 500/NASDAQ-100
- * series (e.g. the output of `assemblePerformancePoints`), starting at
- * portfolio inception. Determines the range's nominal start date, clamps
- * it to inception if the portfolio is younger than the requested range,
- * then rebases all three series to 0.00% at that (possibly clamped)
- * common starting point.
+ * series (e.g. the output of `assemblePerformancePoints`), sorted
+ * ascending. The range is measured from its base close — the last close
+ * before the window (e.g. the prior year's final close for YTD) — so
+ * the window's first trading day's return is included. If that base
+ * would fall before `inceptionDate`, the base is clamped to the first
+ * point on or after inception instead. All three series are rebased to
+ * 0.00% at that common base point.
  */
 export function getRangeForPerformance(
   points: PerformancePoint[],
@@ -54,15 +33,9 @@ export function getRangeForPerformance(
 ): PerformancePoint[] {
   if (points.length === 0) return [];
 
-  const asOf = new Date(`${asOfDate}T00:00:00Z`);
-  const inception = new Date(`${inceptionDate}T00:00:00Z`);
-  const nominalStart = nominalRangeStart(range, asOf);
-  const start = nominalStart < inception ? inception : nominalStart;
+  const baseIndex = rangeBaseIndex(points, range, asOfDate);
+  const inceptionIndex = points.findIndex((p) => p.date.slice(0, 10) >= inceptionDate);
+  if (inceptionIndex === -1) return [];
 
-  const startIndex = Math.max(
-    0,
-    points.findIndex((p) => new Date(p.date) >= start)
-  );
-
-  return rebaseSeries(points.slice(startIndex));
+  return rebaseSeries(points.slice(Math.max(baseIndex, inceptionIndex)));
 }

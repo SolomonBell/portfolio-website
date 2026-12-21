@@ -5,7 +5,10 @@
 
 export type DailyPricePoint = {
   date: string;
-  /** Unadjusted closing price, as actually traded that day. */
+  /** Closing price. For APIStocks this is split-ADJUSTED (historical
+   * closes are restated in today's share terms) but NOT dividend-
+   * adjusted, i.e. a price-return series. Each adapter must document its
+   * convention; see MARKET_DATA_PRICE_CONVENTION in config.ts. */
   close: number;
 };
 

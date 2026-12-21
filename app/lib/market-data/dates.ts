@@ -1,9 +1,10 @@
-// Derives the trading dates common to every required series (each
-// portfolio holding, S&P 500 proxy, NASDAQ-100 proxy). This is what
-// drives the public "Data through ..." date automatically — never
-// today's calendar date, and never a date only some series have reached
-// yet — and lets the Snapshot Builder gracefully trim around a gap in
-// any single symbol's history instead of throwing.
+// Derives the trading dates common to a set of series. The Snapshot
+// Builder uses it for the two benchmarks (S&P 500 and NASDAQ-100
+// proxies); holdings are then checked only for the dates they're held
+// (see app/lib/portfolio/calendar.ts). Together these drive the public
+// "Data through ..." date — never today's calendar date, and never a
+// date only some required series have reached — and let the builder
+// trim around a gap in one symbol's history instead of throwing.
 
 import type { DailyPricePoint } from "./provider";
 

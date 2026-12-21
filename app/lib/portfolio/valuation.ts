@@ -4,6 +4,7 @@
 // This is the layer that turns "what happened" (the ledger) into "what
 // was the account worth on each day" — the input the TWR engine needs.
 
+import { snapToTradingDate } from "./calendar";
 import {
   applyTransaction,
   getInceptionDate,
@@ -93,8 +94,9 @@ function priceOn(priceHistory: PriceHistory, ticker: string, date: string): numb
  * are dropped even if present in `tradingDates`, since the engine must
  * never generate portfolio performance before the account existed.
  *
- * `tradingDates` must be sorted ascending and should include the
- * inception date itself.
+ * `tradingDates` must be sorted ascending. Transactions dated on days
+ * it doesn't contain (including an inception DEPOSIT made on a weekend)
+ * are applied on the next trading date rather than rejected.
  */
 export function buildDailyValuations(
   transactions: Transaction[],
@@ -113,18 +115,19 @@ export function buildDailyValuations(
     );
   }
 
-  const activeDateSet = new Set(activeDates);
+  // A transaction dated on a day the calendar doesn't contain (weekend,
+  // holiday, or a gap in the price data) takes effect on the next
+  // trading date — see calendar.ts. One dated after the last trading
+  // date isn't reflected yet; it will be once prices for it exist.
+  // `sorted` is chronological, so each bucket keeps the ledger's own
+  // order and every intermediate state is one validation already accepted.
   const byDate = new Map<string, Transaction[]>();
   for (const t of sorted) {
-    if (t.date < inception) continue;
-    if (!activeDateSet.has(t.date)) {
-      throw new ValuationError(
-        `Transaction ${t.id} is dated ${t.date}, which is not in the supplied trading calendar`
-      );
-    }
-    const bucket = byDate.get(t.date);
+    const effectiveDate = snapToTradingDate(t.date, activeDates);
+    if (effectiveDate === null) continue;
+    const bucket = byDate.get(effectiveDate);
     if (bucket) bucket.push(t);
-    else byDate.set(t.date, [t]);
+    else byDate.set(effectiveDate, [t]);
   }
 
   // Total lifetime split factor per ticker, needed only in

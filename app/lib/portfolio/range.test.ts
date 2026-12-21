@@ -53,3 +53,41 @@ describe("O — portfolio younger than the selected range", () => {
     expect(result[0].qqq).toBeCloseTo(0, 6);
   });
 });
+
+describe("fix 1 — engine range base is the last close before the window", () => {
+  const points: PerformancePoint[] = [
+    { date: "2025-12-30", portfolio: 0, spy: 0, qqq: 0 },
+    { date: "2025-12-31", portfolio: 0, spy: 0, qqq: 0 },
+    { date: "2026-01-02", portfolio: 10, spy: 4, qqq: 6 },
+    { date: "2026-01-05", portfolio: 10, spy: 4, qqq: 6 },
+  ];
+
+  it("YTD starts from the Dec 31 close, so Jan 2's move counts", () => {
+    const result = getRangeForPerformance(points, "YTD", "2026-01-05", "2025-12-30");
+    expect(result[0].date).toBe("2025-12-31");
+    expect(result[result.length - 1].portfolio).toBeCloseTo(10, 6);
+    expect(result[result.length - 1].spy).toBeCloseTo(4, 6);
+    expect(result[result.length - 1].qqq).toBeCloseTo(6, 6);
+  });
+
+  it("clamps the base to inception when the window's base is earlier", () => {
+    // Inception Jan 2: the YTD base (Dec 31) predates it, so measure from Jan 2.
+    const result = getRangeForPerformance(points, "YTD", "2026-01-05", "2026-01-02");
+    expect(result[0].date).toBe("2026-01-02");
+    expect(result[result.length - 1].portfolio).toBeCloseTo(0, 6);
+  });
+});
+
+describe("fix 2 — engine 1M on a month end does not overflow", () => {
+  it("1M from Mar 31 is measured from the last close on or before Feb 28", () => {
+    const points: PerformancePoint[] = [
+      { date: "2026-02-27", portfolio: 0, spy: 0, qqq: 0 },
+      { date: "2026-03-02", portfolio: 5, spy: 5, qqq: 5 },
+      { date: "2026-03-03", portfolio: 5, spy: 5, qqq: 5 },
+      { date: "2026-03-31", portfolio: 5, spy: 5, qqq: 5 },
+    ];
+    const result = getRangeForPerformance(points, "1M", "2026-03-31", "2026-02-27");
+    expect(result[0].date).toBe("2026-02-27"); // was 2026-03-03 (Mar 31 - 1M overflowed)
+    expect(result[result.length - 1].portfolio).toBeCloseTo(5, 6);
+  });
+});

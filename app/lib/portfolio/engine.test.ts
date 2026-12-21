@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MARKET_DATA_PRICE_CONVENTION } from "../market-data/config";
 import { buildDailyValuations } from "./valuation";
 import { computeTWR } from "./twr";
 import type { PriceHistory, Transaction } from "./types";
@@ -388,5 +389,109 @@ describe("L — idle cash", () => {
     expect(valuations[1].cash).toBe(500);
     expect(valuations[1].totalValue).toBe(1050);
     expect(twr[1].cumulativeReturnPct).toBeCloseTo(5, 6);
+  });
+});
+
+describe("fix 3 — off-calendar transactions take effect on the next trading date", () => {
+  it("a weekend deposit and buy are applied on Monday instead of throwing", () => {
+    const { valuations, twr } = run(
+      [
+        { id: "d1", date: "2026-01-03", type: "DEPOSIT", amount: 1000 }, // Saturday
+        { id: "b1", date: "2026-01-04", type: "BUY", ticker: "XYZ", shares: 10, price: 100 }, // Sunday
+      ],
+      {
+        XYZ: [
+          { date: "2026-01-05", price: 100 },
+          { date: "2026-01-06", price: 110 },
+        ],
+      },
+      ["2026-01-02", "2026-01-05", "2026-01-06"]
+    );
+
+    expect(valuations.map((v) => v.date)).toEqual(["2026-01-05", "2026-01-06"]);
+    expect(valuations[0].cash).toBeCloseTo(0, 6);
+    expect(valuations[0].externalFlow).toBe(1000);
+    expect(valuations[0].positions.XYZ).toBe(10);
+    expect(twr[1].cumulativeReturnPct).toBeCloseTo(10, 6);
+  });
+
+  it("a deposit on a market holiday is applied the next day without creating a return", () => {
+    const { valuations, twr } = run(
+      [
+        { id: "d1", date: "2026-01-16", type: "DEPOSIT", amount: 1000 },
+        { id: "d2", date: "2026-01-19", type: "DEPOSIT", amount: 500 }, // MLK Day, market closed
+      ],
+      {},
+      ["2026-01-16", "2026-01-20"]
+    );
+    expect(valuations[1].date).toBe("2026-01-20");
+    expect(valuations[1].externalFlow).toBe(500);
+    expect(valuations[1].totalValue).toBe(1500);
+    expect(twr[1].cumulativeReturnPct).toBeCloseTo(0, 6);
+  });
+
+  it("a transaction after the last trading date is not reflected yet (and doesn't throw)", () => {
+    const { valuations } = run(
+      [
+        { id: "d1", date: "2026-01-05", type: "DEPOSIT", amount: 1000 },
+        { id: "d2", date: "2026-01-09", type: "DEPOSIT", amount: 500 },
+      ],
+      {},
+      ["2026-01-05", "2026-01-06"]
+    );
+    expect(valuations[valuations.length - 1].totalValue).toBe(1000);
+  });
+});
+
+describe("fix 5 — SPLITs are recorded in the ledger and reconciled with split-adjusted prices", () => {
+  // Real history: buy 10 shares at $500, 4-for-1 split, then sell the 40
+  // post-split shares at $130 (= $520 pre-split, a real +4%).
+  // APIStocks-style adjusted closes: everything already in post-split terms.
+  const adjustedPrices: PriceHistory = {
+    XYZ: [
+      { date: "2026-01-01", price: 125 },
+      { date: "2026-01-02", price: 130 },
+      { date: "2026-01-05", price: 130 },
+      { date: "2026-01-06", price: 130 },
+    ],
+  };
+  const dates = ["2026-01-01", "2026-01-02", "2026-01-05", "2026-01-06"];
+  const base: Transaction[] = [
+    { id: "d1", date: "2026-01-01", type: "DEPOSIT", amount: 5000 },
+    { id: "b1", date: "2026-01-01", type: "BUY", ticker: "XYZ", shares: 10, price: 500 },
+  ];
+  const postSplitSell: Transaction = {
+    id: "s1",
+    date: "2026-01-06",
+    type: "SELL",
+    ticker: "XYZ",
+    shares: 40,
+    price: 130,
+  };
+
+  it("the brokerage's real numbers (with the SPLIT) value correctly with no fake jump", () => {
+    const transactions: Transaction[] = [
+      ...base,
+      { id: "sp1", date: "2026-01-05", type: "SPLIT", ticker: "XYZ", ratio: [4, 1] },
+      postSplitSell,
+    ];
+    const valuations = buildDailyValuations(transactions, adjustedPrices, dates, "split-adjusted");
+    const twr = computeTWR(valuations);
+
+    expect(valuations.map((v) => v.totalValue)).toEqual([5000, 5200, 5200, 5200].map((n) => expect.closeTo(n, 6)));
+    expect(twr.map((p) => p.cumulativeReturnPct)).toEqual([0, 4, 4, 4].map((n) => expect.closeTo(n, 6)));
+    expect(valuations[3].cash).toBeCloseTo(5200, 6);
+  });
+
+  it("leaving the SPLIT out is rejected rather than silently misvalued", () => {
+    // Without the SPLIT the ledger thinks only 10 shares are held, so the
+    // real post-split sale of 40 is an oversell.
+    expect(() =>
+      buildDailyValuations([...base, postSplitSell], adjustedPrices, dates, "split-adjusted")
+    ).toThrow(/exceeds held shares/);
+  });
+
+  it("the builder's declared market-data convention is split-adjusted", () => {
+    expect(MARKET_DATA_PRICE_CONVENTION).toBe("split-adjusted");
   });
 });

@@ -38,7 +38,11 @@ export default function HoldingsList({
                 {returnPct === null ? "—" : formatPercent(returnPct)}
               </span>
             </div>
-            <p className="mt-0.5 truncate text-sm text-neutral-400">{h.name}</p>
+            {/* Real holdings have no company-name source and fall back to
+                the ticker; don't print the same symbol twice. */}
+            {h.name !== h.ticker && (
+              <p className="mt-0.5 truncate text-sm text-neutral-400">{h.name}</p>
+            )}
             <p className="mt-2 text-xs text-neutral-500">
               {h.allocationPct.toFixed(0)}% of portfolio
             </p>

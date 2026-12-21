@@ -18,6 +18,10 @@
 // ../portfolio/valuation.ts) specifically to consume data in this shape
 // without double-counting a ledger SPLIT transaction on top of it.
 
+// Server-only: it reads RAPIDAPI_KEY. Importing it from a client
+// component is a build error, so the key can never reach the browser.
+import "server-only";
+
 import { RAPIDAPI_HOST, RAPIDAPI_KEY_ENV_VAR } from "./config";
 import { MarketDataError, type DailyPricePoint, type MarketDataProvider } from "./provider";
 
@@ -100,8 +104,7 @@ export class ApiStocksProvider implements MarketDataProvider {
         "x-rapidapi-key": getRapidApiKey(),
       },
       // Daily/EOD data — refresh at most once a day rather than on every
-      // request. See app/lib/market-data/README (or the phase report) for
-      // the equivalent Vercel/Next.js caching notes.
+      // request. See the "Caching" section of the project README.
       next: { revalidate: 86400 },
     });
 

@@ -171,3 +171,30 @@ describe("computeHoldingsSnapshot", () => {
     expect(holdings[0].allocationPct + holdings[1].allocationPct).toBeCloseTo(100, 6);
   });
 });
+
+describe("fix 3 — per-holding flows use the snapped trading date", () => {
+  it("an extra BUY dated on a weekend does not show up as a fake price jump", () => {
+    const transactions: Transaction[] = [
+      { id: "d1", date: "2026-01-02", type: "DEPOSIT", amount: 2000 },
+      { id: "b1", date: "2026-01-02", type: "BUY", ticker: "XYZ", shares: 5, price: 100 },
+      { id: "b2", date: "2026-01-03", type: "BUY", ticker: "XYZ", shares: 5, price: 100 }, // Saturday
+    ];
+    const prices: PriceHistory = {
+      XYZ: [
+        { date: "2026-01-02", price: 100 },
+        { date: "2026-01-05", price: 100 },
+        { date: "2026-01-06", price: 110 },
+      ],
+    };
+    const valuations = buildDailyValuations(transactions, prices, [
+      "2026-01-02",
+      "2026-01-05",
+      "2026-01-06",
+    ]);
+    const perf = computeHoldingPerformance("XYZ", transactions, valuations);
+
+    expect(perf.map((p) => p.cumulativeReturnPct)).toEqual(
+      [0, 0, 10].map((n) => expect.closeTo(n, 6)) // the buy alone was +100% before the fix
+    );
+  });
+});

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/revalidate-investing",
+      "schedule": "30 23 * * 1-5"
+    }
+  ]
+}

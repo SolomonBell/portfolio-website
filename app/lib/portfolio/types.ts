@@ -97,18 +97,20 @@ export type PricePoint = {
 /**
  * ticker -> that ticker's daily price history, sorted ascending by date.
  *
- * IMPORTANT — split-adjustment contract: these prices must be RAW
- * (unadjusted for future splits), i.e. the actual price the security
- * traded at on that date. The ledger's own SPLIT transactions are the
- * single source of truth for reconciling share count across a split.
+ * IMPORTANT — split contract: the ledger ALWAYS records real SPLIT
+ * transactions (they're the source of truth for share counts, matching
+ * the brokerage). Whether these prices are raw or split-adjusted is
+ * declared to `buildDailyValuations` via its `PriceConvention` argument:
  *
- * If a future market-data provider only offers split-ADJUSTED closes
- * (a common default for "adjusted close" fields), the adapter must not
- * also feed this engine SPLIT transactions for the same event — that
- * would double-apply the split (shares multiplied by the engine *and*
- * historical price already retroactively divided by the provider).
- * Pick exactly one of: (a) raw prices + engine SPLIT transactions, or
- * (b) provider-adjusted prices + no engine SPLIT transaction for that
- * event. Never both for the same split.
+ * - "raw": prices as actually traded on each date. The SPLIT simply
+ *   multiplies the share count from its effective date forward.
+ * - "split-adjusted" (what APIStocks returns; see
+ *   MARKET_DATA_PRICE_CONVENTION in ../market-data/config.ts): historical
+ *   prices are restated in today's share terms. The engine then restates
+ *   share counts the same way when valuing, so the split is counted
+ *   exactly once.
+ *
+ * Declaring the wrong convention, or leaving a real split out of the
+ * ledger, misvalues the position — there is no "skip the SPLIT" mode.
  */
 export type PriceHistory = Record<string, PricePoint[]>;

@@ -56,7 +56,8 @@ app/
 │   ├── Hero.tsx                 # Name, tagline, CTA links
 │   ├── About.tsx                 # Background, school, location
 │   ├── Projects.tsx              # Horizontal scroll of ProjectFlipCards
-│   ├── Investing.tsx             # Personal Investment Portfolio section (see below)
+│   ├── Investing.tsx             # Investing section — server component (loads the snapshot)
+│   ├── InvestingClient.tsx       # Investing section — interactive client UI (chart, ranges, holdings)
 │   ├── Certificates.tsx          # Horizontal scroll of CertFlipCards
 │   ├── Athletics.tsx             # Rowing background and training
 │   └── Contact.tsx               # Email, LinkedIn, GitHub links
@@ -64,16 +65,24 @@ app/
 ├── lib/
 │   ├── constants.ts              # Centralised site metadata, nav links, external URLs
 │   ├── utils.ts                  # Shared utility helpers
-│   ├── investing.ts              # Public PortfolioSnapshot contract + current mock/placeholder data
-│   ├── build-portfolio-snapshot.ts  # Orchestrates the real-data pipeline (not yet wired to the UI)
+│   ├── investing.ts              # Client-safe PortfolioSnapshot contract, range math + placeholder data
+│   ├── investing-view.ts         # Server-only: placeholder / live / unavailable decision
+│   ├── build-portfolio-snapshot.ts  # Server-only: orchestrates the real-data pipeline
+│   ├── ledger-source.ts          # Server-only: loads + validates the private ledger (PORTFOLIO_LEDGER_JSON)
+│   ├── cron-auth.ts              # CRON_SECRET check for the daily refresh route
 │   ├── portfolio/                # Provider-independent financial engine — see below
 │   └── market-data/              # APIStocks adapter + config — the only provider-aware code
+│
+├── api/
+│   └── revalidate-investing/     # Daily cron target: refreshes the homepage after market close
 │
 └── dev/
     └── market-data-check/        # Local-only live-data verification page (404s outside development)
 
 data/
-└── transactions.ts               # Real transaction ledger — currently empty
+└── transactions.ts               # Empty fallback ledger — real transactions live in PORTFOLIO_LEDGER_JSON
+
+vercel.json                       # Weekday 23:30 UTC cron for the daily refresh
 
 public/
 └── images/                       # Project and certificate preview images
@@ -111,7 +120,18 @@ Create a `.env.local` file at the project root (this file is gitignored and must
 ```env
 NEXT_PUBLIC_GA_ID=
 RAPIDAPI_KEY=
+PORTFOLIO_LEDGER_JSON=
+CRON_SECRET=
 ```
+
+| Variable | Needed for | Visibility |
+|---|---|---|
+| `NEXT_PUBLIC_GA_ID` | Google Analytics (optional) | Browser (intentionally public) |
+| `RAPIDAPI_KEY` | Fetching daily prices once the real portfolio is live | Server only |
+| `PORTFOLIO_LEDGER_JSON` | The real, private transaction ledger. Unset or empty means the site shows placeholder data | Server only |
+| `CRON_SECRET` | Authorizing the daily refresh cron (Vercel sends it as `Authorization: Bearer …`) | Server only |
+
+In Vercel, set the three server-only variables for the **Production** environment (Project → Settings → Environment Variables). They are available both at build time and when the page regenerates.
 
 ### `NEXT_PUBLIC_GA_ID`
 
@@ -130,9 +150,37 @@ Server-only credential for the APIStocks market-data API (accessed via RapidAPI)
 
 > **Rotation note:** a development RapidAPI credential was exposed during initial setup of the market-data integration. The credential currently used for local development must be **rotated** (regenerated on RapidAPI) before real portfolio data is ever deployed publicly. Do not reuse the exposed credential in Vercel.
 
+### `PORTFOLIO_LEDGER_JSON` — updating the private ledger
+
+The repository is public, so real transactions are **never** committed. The ledger lives in this one server-only environment variable instead; `app/lib/ledger-source.ts` reads it, checks its structure, and runs the engine's ledger validation on it. If anything is wrong, the snapshot build fails and the site keeps showing the last good version (see [Display states](#display-states)).
+
+To add or change transactions:
+
+1. Edit the JSON (keep a private copy, e.g. in a password manager — not in this repo).
+2. In Vercel: Project → Settings → Environment Variables → `PORTFOLIO_LEDGER_JSON` (Production) → paste the whole array → Save.
+3. **Redeploy** (Deployments → latest production deployment → ⋯ → Redeploy). Vercel only applies changed environment variables to new deployments; the daily refresh alone won't pick up the edit.
+
+Format: a JSON array of transactions in the `Transaction` format from `app/lib/portfolio/types.ts`. Dates are `YYYY-MM-DD`; a weekend or holiday date takes effect on the next trading day. The first transaction must be a `DEPOSIT`. Record every `SPLIT` as your brokerage reports it, and `BUY`/`SELL` rows with the shares and prices actually traded. **Example (fake data):**
+
+```json
+[
+  { "id": "2030-01-02-deposit", "date": "2030-01-02", "type": "DEPOSIT", "amount": 1000 },
+  { "id": "2030-01-02-buy-xyz", "date": "2030-01-02", "type": "BUY", "ticker": "XYZ", "shares": 5, "price": 100, "fee": 0 },
+  { "id": "2030-02-15-div-xyz", "date": "2030-02-15", "type": "DIVIDEND", "ticker": "XYZ", "amount": 1.25 },
+  { "id": "2030-03-01-split-xyz", "date": "2030-03-01", "type": "SPLIT", "ticker": "XYZ", "ratio": [2, 1] },
+  { "id": "2030-04-01-sell-xyz", "date": "2030-04-01", "type": "SELL", "ticker": "XYZ", "shares": 4, "price": 60 }
+]
+```
+
+`id` must be unique. `fee` is optional. Locally, put the same JSON on one line in `.env.local` as `PORTFOLIO_LEDGER_JSON='[...]'`.
+
+### `CRON_SECRET`
+
+A long random string (e.g. `openssl rand -hex 32`). When it is set, Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` to `/api/revalidate-investing`; the route rejects every other request with `401`, and fails closed (rejects everything) if the variable is missing.
+
 ## Testing
 
-The project uses [Vitest](https://vitest.dev/) for the financial engine and market-data adapter. As of this writing, the suite is **74/74 tests passing**, lint is clean, and type-checking is clean — but treat those exact numbers as a snapshot, not a permanent guarantee; run the commands yourself for the current state.
+The project uses [Vitest](https://vitest.dev/) for the financial engine and market-data adapter. As of this writing, the suite is **145/145 tests passing**, lint is clean, and type-checking is clean — but treat those exact numbers as a snapshot, not a permanent guarantee; run the commands yourself for the current state.
 
 ```bash
 npm run test        # run once
@@ -165,16 +213,18 @@ Coverage focuses on the parts of the codebase where a bug would produce a wrong 
 
 The `Investing` section (`app/sections/Investing.tsx`) is a Personal Investment Portfolio showcase: an interactive chart comparing portfolio performance against major market benchmarks, plus a holdings breakdown.
 
-### Current public state: Placeholder
+### Display states
 
-**The publicly deployed Investing section currently shows a `Placeholder Portfolio`, not a real one.** Specifically:
+`app/sections/Investing.tsx` is a **server component**. It calls `getInvestingView()` (`app/lib/investing-view.ts`), which runs the Snapshot Builder, and passes the interactive client component (`InvestingClient.tsx`) only a mode plus, for real data, a sanitized percentage-only snapshot:
 
-- The chart title, series label, and disclosure text all explicitly say "Placeholder" — visitors cannot reasonably mistake it for real performance.
-- Both the performance chart and the six sample holdings (AAPL, MSFT, NVDA, AMZN, GOOGL, JPM, with illustrative allocation percentages) are **deterministic mock data**, defined in `app/lib/investing.ts`. They do not represent any actual investment activity.
-- `data/transactions.ts` — the real transaction ledger — is **intentionally empty**.
-- The real market-data pipeline described below is fully built and tested but **not currently wired to the public component**. `Investing.tsx` still imports and renders `mockPortfolio` from `app/lib/investing.ts`.
+| State | When | What visitors see |
+|---|---|---|
+| Placeholder | The ledger has no `DEPOSIT` (`PORTFOLIO_LEDGER_JSON` unset or empty — the current state) | Deterministic mock data (`mockPortfolio`), "Placeholder" labels, and a disclaimer saying the holdings, performance **and** benchmark lines are simulated |
+| Live | The snapshot builds | Real percentages, benchmarks labelled "S&P 500 (SPY)" and "Nasdaq-100 (QQQ)", a "Data through …" date and "Price returns, excluding dividends. Updated daily after market close." |
+| Last good | A daily rebuild fails (API error, bad ledger) | The previously generated page, unchanged — Next.js ISR keeps serving it and retries on a later request |
+| Unavailable | The build fails and there is no earlier good page (e.g. during the first `next build` of a deployment) | A quiet "Portfolio data is temporarily unavailable" message; never a fabricated `+0.0%` |
 
-This lets the section stay complete and polished while a real portfolio has not yet been established, without ever presenting fabricated numbers as genuine investment results.
+A return with fewer than two data points shows "—", not `+0.0%`.
 
 ### Public UI
 
@@ -183,7 +233,7 @@ At a high level, the Investing section includes:
 - An interactive performance chart (cumulative % return, not dollar value)
 - Comparison against the **S&P 500**
 - Comparison against the **NASDAQ-100**
-- Selectable time ranges (`1D`, `5D`, `1M`, `6M`, `YTD`, `1Y`, `5Y`, `Max`)
+- Selectable time ranges (`5D`, `1M`, `6M`, `YTD`, `1Y`, `5Y`, `Max`), all built from daily closes
 - A hover tooltip whose rows are dynamically re-ranked highest-to-lowest return for whichever date is hovered
 - Return summaries for the selected range
 - A holdings allocation display (ticker, company name, allocation %, return % — never dollar values or share counts)
@@ -194,10 +244,10 @@ Exact styling isn't documented here — it changes independently of the underlyi
 
 ## Real Portfolio Architecture
 
-Even though it isn't wired to the public UI yet, a complete real-data pipeline exists and is tested. Conceptually:
+The real-data pipeline is wired to the public section and takes over automatically once the private ledger has a `DEPOSIT`. Conceptually:
 
 ```text
-Transaction Ledger
+Transaction Ledger  (private: PORTFOLIO_LEDGER_JSON)
         ↓
 Portfolio Engine  (valuation, TWR, splits, benchmarks, range rebasing)
         ↓
@@ -205,14 +255,14 @@ APIStocks Market Data  (daily prices for holdings + SPY/QQQ)
         ↓
 Snapshot Builder  (orchestrates the above into one result)
         ↓
-Investing UI  (existing chart/holdings components — unchanged either way)
+Investing server component → sanitized snapshot → client chart/holdings
 ```
 
 In practice, the ledger and the market-data adapter are both inputs to the portfolio engine (the ledger determines *which* symbols to fetch; the fetched prices determine *value*) — the diagram above is a simplified read order, not a strict call sequence. The sections below walk through each piece.
 
 ### Transaction ledger
 
-`data/transactions.ts` is the **authoritative, version-controlled record** of everything that has happened in the real portfolio. Its type (`Transaction`, defined in `app/lib/portfolio/types.ts`) supports six transaction types:
+The **private** `PORTFOLIO_LEDGER_JSON` environment variable is the authoritative record of everything that has happened in the real portfolio (see [updating the private ledger](#portfolio_ledger_json--updating-the-private-ledger)); `data/transactions.ts` is only an empty fallback and must stay empty. Its type (`Transaction`, defined in `app/lib/portfolio/types.ts`) supports six transaction types:
 
 | Type | Meaning |
 |---|---|
@@ -233,7 +283,8 @@ A provider-independent financial engine — it has no knowledge of APIStocks or 
 - **Daily valuation** (`valuation.ts`) — walks the ledger day by day, computing `cash + market value of open positions` for each date. Supports a `"raw"` vs. `"split-adjusted"` price convention (see below).
 - **Time-weighted return** (`twr.ts`) — the account's true daily-linked TWR, and a second "price-return" variant used for the public comparison (see [TWR methodology](#twr-methodology)).
 - **Benchmark calculation** (`benchmark.ts`) — rebases a benchmark price series to a cumulative % return from its first point.
-- **Range rebasing** (`range.ts`) — slices a full-history series to a selected timeframe and rebases it to 0% at that window's start, clamped so it never generates performance before portfolio inception.
+- **Range rebasing** (`range.ts`) — slices a full-history series to a selected timeframe and rebases it to 0% at the range's base close: the last close *before* the window (e.g. the prior year's final close for YTD; five trading days back for 5D), clamped so it never generates performance before portfolio inception. Month and year subtraction clamps to the end of the target month (Mar 31 − 1M = Feb 28).
+- **Trading calendar** (`calendar.ts`) — a transaction dated on a weekend, holiday, or price-data gap takes effect on the next trading date; each ticker only needs prices on the dates it is actually held.
 - **Holdings snapshot** (`holdings.ts`) — computes the percentage-only public holdings view (ticker, name, allocation %, return %) from the latest valuation — never share counts or dollar values.
 - **Performance assembly** (`assemble.ts`) — zips a portfolio return series and two benchmark return series into the exact `PerformancePoint[]` shape the existing chart component already consumes.
 
@@ -251,6 +302,8 @@ Two distinct return metrics are computed, deliberately kept separate:
 
 APIStocks' historical daily prices behave as **split-normalized** for every case tested (a historical price from before a stock split is already expressed in post-split terms). Rather than mutate the immutable transaction ledger to match, the valuation layer has a dedicated `"split-adjusted"` price convention: actual share counts and the ledger's real `SPLIT` transactions are left completely untouched, and only the *valuation math* retroactively rescales historical share counts to line up with the already-adjusted price series. This avoids double-counting a split (once from the ledger, once from the data provider) without ever rewriting historical `BUY`/`SELL` records.
 
+**Ledger rule:** always record every real `SPLIT` exactly as the brokerage reports it, and enter `BUY`/`SELL` rows with the share counts and prices actually traded. The convention is declared once as `MARKET_DATA_PRICE_CONVENTION` in `app/lib/market-data/config.ts`. Leaving a split out is not an alternative mode: it misvalues the position, and a post-split sale of the new share count is rejected as an oversell.
+
 ## Market Data Provider: APIStocks
 
 [APIStocks](https://apistocks.com/) (accessed through [RapidAPI](https://rapidapi.com/)) is the current market-data provider, isolated entirely behind `app/lib/market-data/`:
@@ -258,7 +311,7 @@ APIStocks' historical daily prices behave as **split-normalized** for every case
 - `provider.ts` — the provider-agnostic interface (`MarketDataProvider`). Nothing outside this folder knows which provider is in use.
 - `apistocks.ts` — the concrete APIStocks adapter. **Server-side only** — this module is never imported by a client component.
 - `config.ts` — centralized configuration, including the benchmark symbol mapping: the public `S&P 500` label is proxied internally by **SPY**, and the public `NASDAQ-100` label is proxied internally by **QQQ**. These are ETF *price-return* proxies, not the actual indices, and nothing in the codebase hardcodes those ticker strings outside this file.
-- `dates.ts` — derives the trading dates common to every required series, used to compute the latest shared "as of" date.
+- `dates.ts` — derives the trading dates common to a set of series (used for the SPY/QQQ benchmark calendar).
 
 The adapter calls APIStocks' `Daily` endpoint, which returns daily OHLC-style data. The implementation intentionally uses the response's `Close` field. **`AdjClose` is not used** — a manual test around a known SPY dividend date showed `AdjClose` identical to `Close`, so there is no verified evidence it reflects dividend adjustment, and treating it as total return would misrepresent price return as total return.
 
@@ -272,7 +325,13 @@ fetch(url, { next: { revalidate: 86400 } })
 
 Market data is fetched server-side and cached for roughly 24 hours — it is not re-fetched on every visitor request. No additional cache layer (Redis, a database, a Cloudflare Worker) is used or currently needed.
 
-Once the real pipeline is wired up, the public `Data through ...` date will be derived from the **latest trading date common to every required series** (each holding, SPY, and QQQ) — never today's calendar date, and never a date only some of those series have reached.
+### Daily refresh ($0 on Vercel Hobby)
+
+- **ISR:** `app/page.tsx` exports `revalidate = 86400`. The homepage is static HTML that Next.js regenerates at most once a day, in the background, on a visit after it goes stale.
+- **Cron:** `vercel.json` calls `/api/revalidate-investing` at 23:30 UTC on weekdays (after the 4 p.m. ET close in both EST and EDT). The route checks `CRON_SECRET`, then calls `revalidatePath("/")`, so the next visit rebuilds the page with that day's closes. On the Hobby plan crons run once a day and may fire at any point within the scheduled hour.
+- If a rebuild fails, the previous page stays up (see [Display states](#display-states)).
+
+With real data live, the public `Data through ...` date is the **latest trading date on which SPY, QQQ and every held position all have a close** — never today's calendar date, and never a date only some of those series have reached.
 
 ## Snapshot Builder
 
@@ -280,45 +339,31 @@ Once the real pipeline is wired up, the public `Data through ...` date will be d
 
 1. Reads the transaction ledger (`data/transactions.ts` by default; injectable for tests).
 2. Determines portfolio inception from the first `DEPOSIT`.
-3. Determines every ticker symbol the ledger requires.
-4. Fetches daily price history for each holding, plus SPY and QQQ, in parallel.
-5. Derives the trading dates common to all of them, gracefully excluding any single-symbol gap rather than failing on it.
+3. Determines every ticker the ledger trades, and the window each one is needed for (first trade → last trade, or → today if still held).
+4. Fetches daily price history for each holding over its own window, plus SPY and QQQ, in parallel.
+5. Builds the trading calendar: dates both benchmarks have, minus any date where a position held at that close has no price (a gap is skipped, never filled in). A ticker bought after inception or sold before a delisting no longer truncates or freezes the history.
 6. Builds daily valuations using the `"split-adjusted"` price convention.
 7. Computes the public price-return TWR for the portfolio.
 8. Computes SPY and QQQ benchmark price returns.
 9. Builds the percentage-only holdings snapshot.
 10. Assembles everything into the existing `PortfolioSnapshot` frontend contract.
-11. Sets `asOfDate` to the latest common trading date found in step 5.
+11. Sets `asOfDate` to the latest calendar date found in step 5.
 
 **Empty-ledger behavior:** if there's no `DEPOSIT` in the ledger — the current real state — `buildPortfolioSnapshot()` returns `{ status: "not-started" }` immediately, **before making any market-data request at all**. This is a typed, expected result, not a thrown error — it's deliberately kept distinct from genuine failures (a bad provider response, a missing price), which do throw and propagate rather than being silently absorbed.
 
 ## Placeholder → Real Portfolio Transition
 
-When the real portfolio is established, switching the public site over is expected to be small and mechanical — the engine and market-data infrastructure described above do **not** need to be rebuilt. Roughly, in order:
+The wiring is done; going live is configuration:
 
-1. Record the real initial `DEPOSIT` in `data/transactions.ts`.
-2. Record all real `BUY` transactions.
-3. Add ticker → company-name mappings for the real holdings (APIStocks has no name field, so this is supplied manually).
-4. Verify the real Snapshot Builder locally (via the dev-only verification page and/or a manual run).
-5. Decide how to handle `1D` / intraday functionality (see below).
-6. Rotate the development RapidAPI key.
-7. Add the new `RAPIDAPI_KEY` to Vercel's server-side environment variables.
-8. Wire the Investing section through a Server Component that calls `buildPortfolioSnapshot()` and passes the result to the existing client chart/holdings components.
-9. Replace the placeholder labels and disclosure copy with the real portfolio presentation.
-10. Let the real `Data through ...` date (derived automatically, per above) replace the placeholder indication.
-11. Manually verify computed performance values against the actual brokerage account before deploying.
-12. Run tests, lint, type-check, and a production build.
-13. Deploy.
+1. Rotate the development RapidAPI key and set the new `RAPIDAPI_KEY` in Vercel (Production).
+2. Set `CRON_SECRET` in Vercel (Production).
+3. Put the real ledger in `PORTFOLIO_LEDGER_JSON` (see [updating the private ledger](#portfolio_ledger_json--updating-the-private-ledger)). Never in `data/transactions.ts`.
+4. Check the result locally first (same variables in `.env.local`, then `npm run build && npm run start`), and compare the returns against the brokerage account.
+5. Redeploy. The section switches from placeholder to live automatically.
 
-## 1D / Intraday Status
+## Ranges: daily data only
 
-Honestly, as of this writing:
-
-- The real integration uses APIStocks' **Daily** (end-of-day) data only.
-- APIStocks exposes a separate intraday endpoint, but it has **not** been integrated or validated.
-- No synthetic/fabricated intraday data should ever be generated for the real portfolio.
-- The current placeholder UI's mock data includes intraday-shaped behavior purely for demonstration purposes — that is not a statement about what the real integration can support.
-- The `1D` range's fate (keep it once a genuine intraday source is validated, or remove it in favor of daily-only ranges) needs to be decided as part of the real-data cutover, not assumed either way.
+APIStocks provides end-of-day closes only, so there is no `1D` range and no intraday data, real or simulated. `5D` is the last five daily moves (measured from the close five trading days earlier).
 
 ## Deployment
 
@@ -333,8 +378,10 @@ GitHub → Vercel → solomonbell.com
 ## Security Considerations
 
 - `RAPIDAPI_KEY` is server-only, never reaches client JavaScript, and is never logged — see [Environment Variables](#environment-variables) above, including the required key rotation before production use.
-- There are no brokerage credentials anywhere in this architecture. The transaction ledger is a manually-maintained, version-controlled file, not a live brokerage API/OAuth connection.
-- The public data contract (`PortfolioSnapshot`, `Holding`) is percentage-only by construction — it has no fields for dollar portfolio value, dollar amounts invested, cash balance, or share counts, so there's nothing to accidentally leak even once real data is wired in.
+- There are no brokerage credentials anywhere in this architecture. The transaction ledger is manually maintained in the server-only `PORTFOLIO_LEDGER_JSON` variable — never in the public repository — not a live brokerage API/OAuth connection.
+- The ledger loader, the Snapshot Builder, the market-data adapter and the view logic all `import "server-only"`, so importing any of them from a client component fails the build. The client component receives only `sanitizeSnapshot()` output.
+- The refresh route `/api/revalidate-investing` requires `CRON_SECRET` and returns no portfolio data.
+- The public data contract (`PortfolioSnapshot`, `Holding`) is percentage-only by construction — it has no fields for dollar portfolio value, dollar amounts invested, cash balance, or share counts, so there's nothing to accidentally leak.
 - The dev-only market-data verification page is hard-blocked outside local development via a runtime `NODE_ENV` check, verified against an actual production build — not left to depend on the URL being unguessable.
 
 ## Future Improvements

@@ -4,6 +4,7 @@
 // from ../investing.ts, which structurally cannot carry those fields.
 
 import type { Holding, HoldingPerformancePoint } from "../investing";
+import { snapToTradingDate } from "./calendar";
 import { computeTWR } from "./twr";
 import type { DailyValuation } from "./valuation";
 import type { Transaction } from "./types";
@@ -30,19 +31,26 @@ function currentPositionInception(
   return wasOpen ? inception : null;
 }
 
-/** date -> net cash spent on BUYs minus proceeds from SELLs of `ticker`
- * on that date (0 on days with neither). */
+/** trading date -> net cash spent on BUYs minus proceeds from SELLs of
+ * `ticker` that took effect on that date (0 on days with neither). Keyed
+ * by the same snapped trading date the valuation layer applied each
+ * trade on (see calendar.ts), so a trade dated on a weekend or holiday
+ * lines up with the day its shares first appear in the position value. */
 function perTickerCashFlowByDate(
   ticker: string,
-  transactions: Transaction[]
+  transactions: Transaction[],
+  tradingDates: readonly string[]
 ): Record<string, number> {
   const flow: Record<string, number> = {};
   for (const t of transactions) {
     if (!("ticker" in t) || t.ticker !== ticker) continue;
+    if (t.type !== "BUY" && t.type !== "SELL") continue;
+    const date = snapToTradingDate(t.date, tradingDates);
+    if (date === null) continue;
     if (t.type === "BUY") {
-      flow[t.date] = (flow[t.date] ?? 0) + t.shares * t.price + (t.fee ?? 0);
-    } else if (t.type === "SELL") {
-      flow[t.date] = (flow[t.date] ?? 0) - (t.shares * t.price - (t.fee ?? 0));
+      flow[date] = (flow[date] ?? 0) + t.shares * t.price + (t.fee ?? 0);
+    } else {
+      flow[date] = (flow[date] ?? 0) - (t.shares * t.price - (t.fee ?? 0));
     }
   }
   return flow;
@@ -77,7 +85,11 @@ export function computeHoldingPerformance(
   const inception = currentPositionInception(ticker, valuations);
   if (!inception) return [];
 
-  const cashFlowByDate = perTickerCashFlowByDate(ticker, transactions);
+  const cashFlowByDate = perTickerCashFlowByDate(
+    ticker,
+    transactions,
+    valuations.map((v) => v.date)
+  );
 
   // A lightweight synthetic DailyValuation stream scoped to this one
   // ticker's value — `computeTWR` only reads `.totalValue` and
