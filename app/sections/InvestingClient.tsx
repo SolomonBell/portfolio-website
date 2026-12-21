@@ -25,7 +25,7 @@ import {
 import { PORTFOLIO_KIND, PORTFOLIO_START } from "../lib/portfolio-mode";
 
 const HYPOTHETICAL = PORTFOLIO_KIND === "hypothetical";
-const LIVE_TITLE = HYPOTHETICAL ? "Hypothetical Equity Portfolio" : "Personal Equity Portfolio";
+const LIVE_TITLE = HYPOTHETICAL ? "Model Equity Portfolio" : "Personal Equity Portfolio";
 
 const PLACEHOLDER_DISCLAIMER =
   "Placeholder portfolio — holdings and performance shown are illustrative sample data for demonstration purposes, and the S&P 500 and NASDAQ-100 lines are simulated, not actual index returns. No live investment portfolio currently exists. This is not investment advice and does not reflect actual results.";
