@@ -445,3 +445,109 @@ describe("step 2 — default ledger comes from PORTFOLIO_LEDGER_JSON", () => {
     expect(provider.getDailyCloses).not.toHaveBeenCalled();
   });
 });
+
+describe("starting at the market open", () => {
+  // 100 of AAPL and 100 of MSFT at the open; AAPL closes +10%, MSFT flat.
+  const transactions: Transaction[] = [
+    { id: "d1", date: "2026-12-21", type: "DEPOSIT", amount: 200 },
+    { id: "b1", date: "2026-12-21", type: "BUY", ticker: "AAPL", shares: 1, price: 100 },
+    { id: "b2", date: "2026-12-21", type: "BUY", ticker: "MSFT", shares: 2, price: 50 },
+  ];
+  const benchmark = (open: number, closes: Record<string, number>) =>
+    series(closes).map((p, i) => (i === 0 ? { ...p, open } : p));
+  const prices = () => ({
+    AAPL: series({ "2026-12-21": 110, "2026-12-22": 110 }),
+    MSFT: series({ "2026-12-21": 50, "2026-12-22": 60 }),
+    SPY: benchmark(400, { "2026-12-21": 404, "2026-12-22": 408 }),
+    QQQ: benchmark(300, { "2026-12-21": 297, "2026-12-22": 303 }),
+  });
+  const build = (data: Record<string, DailyPricePoint[]>, start?: "open" | "close") =>
+    buildPortfolioSnapshot({
+      transactions,
+      provider: mockProvider(data),
+      dateEnd: "2026-12-22",
+      start,
+    });
+
+  it("measures day one from open to close for the portfolio and both benchmarks", async () => {
+    const result = await build(prices(), "open");
+    if (result.status !== "ready") throw new Error("expected ready");
+    const { performance, asOfDate } = result.snapshot;
+
+    expect(performance.map((p) => p.date)).toEqual([
+      "2026-12-21T14:30:00.000Z",
+      "2026-12-21",
+      "2026-12-22",
+    ]);
+    expect(performance[0]).toMatchObject({ portfolio: 0, spy: 0, qqq: 0 });
+    expect(performance[1].portfolio).toBeCloseTo(5, 6);
+    expect(performance[1].spy).toBeCloseTo(1, 6);
+    expect(performance[1].qqq).toBeCloseTo(-1, 6);
+    expect(performance[2].portfolio).toBeCloseTo(15, 6); // 230 / 200
+    expect(performance[2].spy).toBeCloseTo(2, 6);
+    expect(asOfDate).toBe("2026-12-22");
+  });
+
+  it("measures each holding from its opening price too", async () => {
+    const result = await build(prices(), "open");
+    if (result.status !== "ready") throw new Error("expected ready");
+    const returns = Object.fromEntries(
+      result.snapshot.holdings.map((h) => [
+        h.ticker,
+        h.performance.map((p) => Math.round(p.cumulativeReturnPct * 1e6) / 1e6),
+      ])
+    );
+    expect(returns).toEqual({ AAPL: [0, 10, 10], MSFT: [0, 0, 20] });
+  });
+
+  it("still measures from the first close by default", async () => {
+    const result = await build(prices());
+    if (result.status !== "ready") throw new Error("expected ready");
+    expect(result.snapshot.performance.map((p) => p.date)).toEqual(["2026-12-21", "2026-12-22"]);
+    expect(result.snapshot.performance[0].portfolio).toBe(0);
+  });
+
+  it("fails rather than guessing when a benchmark has no opening price", async () => {
+    const data = { ...prices(), SPY: series({ "2026-12-21": 404, "2026-12-22": 408 }) };
+    await expect(build(data, "open")).rejects.toThrow(/No opening price for SPY/);
+  });
+
+  it("waits, after one request, while the feed has no prices at all yet", async () => {
+    const provider = mockProvider({ SPY: [] });
+    const result = await buildPortfolioSnapshot({
+      transactions,
+      provider,
+      dateEnd: "2026-12-22",
+      start: "open",
+    });
+    expect(result).toEqual({
+      status: "awaiting-prices",
+      missing: ["SPY"],
+      snapshot: {
+        asOfDate: "2026-12-21",
+        performance: [],
+        holdings: [
+          { ticker: "AAPL", name: "AAPL", allocationPct: 50, performance: [] },
+          { ticker: "MSFT", name: "MSFT", allocationPct: 50, performance: [] },
+        ],
+      },
+    });
+    expect(provider.getDailyCloses).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits, naming the ticker, when one holding has no first-day price yet", async () => {
+    const result = await build({ ...prices(), MSFT: [] }, "open");
+    expect(result).toMatchObject({ status: "awaiting-prices", missing: ["MSFT"] });
+  });
+
+  it("fails, naming the ticker, if a first-day price is still missing days later", async () => {
+    await expect(
+      buildPortfolioSnapshot({
+        transactions,
+        provider: mockProvider({ ...prices(), MSFT: series({ "2026-12-22": 60 }) }),
+        dateEnd: "2026-12-28",
+        start: "open",
+      })
+    ).rejects.toThrow(/2026-12-21; missing: MSFT/);
+  });
+});

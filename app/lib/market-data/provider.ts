@@ -10,6 +10,9 @@ export type DailyPricePoint = {
    * adjusted, i.e. a price-return series. Each adapter must document its
    * convention; see MARKET_DATA_PRICE_CONVENTION in config.ts. */
   close: number;
+  /** Opening price in the same (split-adjusted) terms as `close`, when the
+   * provider supplies a usable one. Only the benchmarks' first day needs it. */
+  open?: number;
 };
 
 export class MarketDataError extends Error {}

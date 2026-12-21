@@ -2,6 +2,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiStocksProvider, getRapidApiKey, normalizeApiStocksResponse } from "./apistocks";
 import { MarketDataError } from "./provider";
 
+// Stands in for Next's cache: stores what the function returns, and (like
+// the real one) nothing when it throws.
+vi.mock("next/cache", () => ({
+  unstable_cache: (fn: (...args: string[]) => Promise<unknown>) => {
+    const store = new Map<string, unknown>();
+    return async (...args: string[]) => {
+      const key = args.join("|");
+      if (!store.has(key)) store.set(key, await fn(...args));
+      return store.get(key);
+    };
+  },
+}));
+
 function fixture(
   results: Array<{ Date: string; Close: number; AdjClose?: number }>
 ) {
@@ -26,8 +39,8 @@ describe("1 — valid APIStocks daily response parsing", () => {
       { Date: "2026-01-02", Close: 101 },
     ]);
     expect(normalizeApiStocksResponse("SPY", body)).toEqual([
-      { date: "2026-01-01", close: 100 },
-      { date: "2026-01-02", close: 101 },
+      { date: "2026-01-01", close: 100, open: 100 },
+      { date: "2026-01-02", close: 101, open: 101 },
     ]);
   });
 });
@@ -96,18 +109,67 @@ describe("6 — non-200 / API error", () => {
     vi.unstubAllEnvs();
   });
 
+  it("retries a 429 after the rate window, then succeeds", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("RAPIDAPI_KEY", "test-key");
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 429, statusText: "Too Many Requests" })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => fixture([{ Date: "2026-01-01", Close: 100 }]),
+      }) as unknown as typeof fetch;
+
+    const result = new ApiStocksProvider().getDailyCloses("SPY", "2026-01-01", "2026-01-02");
+    await vi.advanceTimersByTimeAsync(61_000);
+    await expect(result).resolves.toHaveLength(1);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("doesn't cache an empty response, but does cache one with prices", async () => {
+    vi.stubEnv("RAPIDAPI_KEY", "test-key");
+    const respond = (rows: Parameters<typeof fixture>[0]) => ({
+      ok: true,
+      status: 200,
+      json: async () => fixture(rows),
+    });
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(respond([]))
+      .mockResolvedValue(respond([{ Date: "2026-12-21", Close: 100 }])) as unknown as typeof fetch;
+
+    const get = () => new ApiStocksProvider().getDailyCloses("SPY", "2026-12-21", "2026-12-22");
+    await expect(get()).resolves.toEqual([]);
+    await expect(get()).resolves.toHaveLength(1); // asked again
+    await expect(get()).resolves.toHaveLength(1); // from the cache
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("throws MarketDataError on a non-ok HTTP response", async () => {
     vi.stubEnv("RAPIDAPI_KEY", "test-key");
     global.fetch = vi.fn().mockResolvedValue({
       ok: false,
-      status: 429,
-      statusText: "Too Many Requests",
+      status: 503,
+      statusText: "Service Unavailable",
     }) as unknown as typeof fetch;
 
     const provider = new ApiStocksProvider();
     await expect(
-      provider.getDailyCloses("SPY", "2026-01-01", "2026-01-02")
+      provider.getDailyCloses("QQQ", "2026-01-01", "2026-01-02")
     ).rejects.toThrow(MarketDataError);
+  });
+});
+
+describe("opening price", () => {
+  it("is omitted when missing or unusable, without failing the row", () => {
+    const row = { Date: "2026-01-01", Close: 100 };
+    for (const Open of [undefined, null, 0, "n/a"]) {
+      expect(normalizeApiStocksResponse("SPY", { Results: [{ ...row, Open }] })).toEqual([
+        { date: "2026-01-01", close: 100 },
+      ]);
+    }
   });
 });
 
@@ -115,7 +177,7 @@ describe("7 — SPY configuration", () => {
   it("normalizes SPY responses using Close", () => {
     const body = fixture([{ Date: "2026-01-01", Close: 450.12, AdjClose: 450.12 }]);
     expect(normalizeApiStocksResponse("SPY", body)).toEqual([
-      { date: "2026-01-01", close: 450.12 },
+      { date: "2026-01-01", close: 450.12, open: 450.12 },
     ]);
   });
 });
@@ -124,7 +186,7 @@ describe("8 — QQQ configuration", () => {
   it("normalizes QQQ responses using Close", () => {
     const body = fixture([{ Date: "2026-01-01", Close: 380.5, AdjClose: 380.5 }]);
     expect(normalizeApiStocksResponse("QQQ", body)).toEqual([
-      { date: "2026-01-01", close: 380.5 },
+      { date: "2026-01-01", close: 380.5, open: 380.5 },
     ]);
   });
 });

@@ -198,3 +198,66 @@ export function buildDailyValuations(
 
   return valuations;
 }
+
+/**
+ * Timestamp of the opening point that `addOpeningValuation` puts before the
+ * first close: the first trading date at 14:30 UTC (9:30 a.m. ET in winter).
+ * Only its calendar day and its being later than midnight are ever used
+ * (to label it "open"), so daylight saving time doesn't matter.
+ */
+export function openingPointDate(tradingDate: string): string {
+  return `${tradingDate}T14:30:00.000Z`;
+}
+
+/**
+ * For a portfolio that starts at the market OPEN: puts a valuation at the
+ * opening trades' own prices before the first day's close, so the first
+ * day's open-to-close move counts. Without it the engine's first point is
+ * the first close, and that day's move is lost.
+ *
+ * The first day's deposit moves to the opening point (it funded the trades
+ * there), so the close is measured against it as an ordinary daily return.
+ * Requires everything on the first day to be a DEPOSIT or a BUY.
+ */
+export function addOpeningValuation(
+  transactions: Transaction[],
+  valuations: DailyValuation[]
+): DailyValuation[] {
+  if (valuations.length === 0) return [];
+  const [first, ...rest] = valuations;
+  const opening = transactions.filter((t) => t.date <= first.date);
+
+  let cash = 0;
+  const positions: Record<string, number> = {};
+  const perTickerValue: Record<string, number> = {};
+  for (const t of opening) {
+    if (t.date !== first.date || (t.type !== "DEPOSIT" && t.type !== "BUY")) {
+      throw new ValuationError(
+        `A portfolio that starts at the open can only have DEPOSITs and BUYs dated ${first.date}`
+      );
+    }
+    if (t.type === "DEPOSIT") {
+      cash += t.amount;
+    } else {
+      cash -= t.shares * t.price + (t.fee ?? 0);
+      positions[t.ticker] = (positions[t.ticker] ?? 0) + t.shares;
+      perTickerValue[t.ticker] = (perTickerValue[t.ticker] ?? 0) + t.shares * t.price;
+    }
+  }
+  const marketValue = Object.values(perTickerValue).reduce((sum, v) => sum + v, 0);
+
+  return [
+    {
+      date: openingPointDate(first.date),
+      cash,
+      positions,
+      marketValue,
+      perTickerValue,
+      totalValue: cash + marketValue,
+      externalFlow: first.externalFlow,
+      dividendFlow: 0,
+    },
+    { ...first, externalFlow: 0 },
+    ...rest,
+  ];
+}

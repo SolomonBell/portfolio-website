@@ -94,8 +94,10 @@ export function computeHoldingPerformance(
   // A lightweight synthetic DailyValuation stream scoped to this one
   // ticker's value — `computeTWR` only reads `.totalValue` and
   // `.externalFlow`, so the unused fields are structural placeholders.
+  // Sliced by position, not by comparing date strings: an opening point's
+  // timestamp sorts after its own day's close (see `addOpeningValuation`).
   const syntheticValuations: DailyValuation[] = valuations
-    .filter((v) => v.date >= inception)
+    .slice(valuations.findIndex((v) => v.date === inception))
     .map((v) => {
       const value = v.perTickerValue[ticker] ?? 0;
       return {

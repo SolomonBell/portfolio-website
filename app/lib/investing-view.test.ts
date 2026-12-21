@@ -3,6 +3,8 @@ import { getInvestingView } from "./investing-view";
 import type { BuildSnapshotResult } from "./build-portfolio-snapshot";
 import type { PortfolioSnapshot } from "./investing";
 
+vi.mock("next/cache", () => ({ unstable_cache: (fn: () => unknown) => fn }));
+
 const snapshot: PortfolioSnapshot = {
   asOfDate: "2026-08-19",
   performance: [
@@ -39,6 +41,15 @@ describe("getInvestingView", () => {
     const view = await getInvestingView({ build: ok({ status: "ready", snapshot: leaky }) });
     expect(view).toEqual({ mode: "live", snapshot });
     expect(JSON.stringify(view)).not.toContain("5000");
+  });
+
+  it("first prices not published -> awaiting-prices mode with holdings", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const waiting = { ...snapshot, performance: [] };
+    const view = await getInvestingView({
+      build: ok({ status: "awaiting-prices", snapshot: waiting, missing: ["SPY"] }),
+    });
+    expect(view).toEqual({ mode: "awaiting-prices", snapshot: waiting });
   });
 
   it("failure during `next build` -> unavailable (doesn't fail the deployment)", async () => {

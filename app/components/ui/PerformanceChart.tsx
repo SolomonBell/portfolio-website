@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import {
   SERIES_META,
+  axisRangeForData,
   formatAxisDate,
   formatPercent,
   formatTooltipDate,
@@ -83,11 +84,18 @@ export default function PerformanceChart({
   // real calendar boundaries (trading day / month / year) so no
   // two ticks can ever collapse to the same label. The axis still thins
   // this list for width/collisions via `interval` below.
+  const axisRange = axisRangeForData(data, range);
   const explicitTicks = useMemo(() => {
-    if (range === "5D" || range === "1M") return getTradingDayTicks(data);
-    if (range === "6M" || range === "YTD" || range === "1Y") return getMonthTicks(data);
+    if (axisRange === "5D" || axisRange === "1M") return getTradingDayTicks(data);
+    if (axisRange === "6M" || axisRange === "YTD" || axisRange === "1Y") return getMonthTicks(data);
     return getYearTicks(data); // "5Y" | "Max"
-  }, [data, range]);
+  }, [data, axisRange]);
+
+  // A young portfolio moves by fractions of a percent; whole-number labels
+  // would print the same value several times.
+  const values = data.flatMap((p) => [p.portfolio, p.spy, p.qqq]);
+  const spread = Math.max(...values, 0) - Math.min(...values, 0);
+  const axisDigits = spread < 1 ? 2 : spread < 5 ? 1 : 0;
 
   return (
     <div className="h-80 w-full sm:h-96 md:h-105">
@@ -99,7 +107,7 @@ export default function PerformanceChart({
           />
           <XAxis
             dataKey="date"
-            tickFormatter={(d: string) => formatAxisDate(d, range)}
+            tickFormatter={(d: string) => formatAxisDate(d, axisRange)}
             tick={{ fill: "#a3a3a3", fontSize: 12 }}
             axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
             tickLine={false}
@@ -108,11 +116,11 @@ export default function PerformanceChart({
             minTickGap={40}
           />
           <YAxis
-            tickFormatter={(v: number) => `${v > 0 ? "+" : ""}${v.toFixed(0)}%`}
+            tickFormatter={(v: number) => `${v > 0 ? "+" : ""}${v.toFixed(axisDigits)}%`}
             tick={{ fill: "#a3a3a3", fontSize: 12 }}
             axisLine={false}
             tickLine={false}
-            width={48}
+            width={axisDigits === 2 ? 56 : 48}
             domain={["auto", "auto"]}
           />
           <ReferenceLine y={0} stroke="rgba(255,255,255,0.25)" strokeDasharray="3 3" />

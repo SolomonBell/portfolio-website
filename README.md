@@ -4,7 +4,7 @@
 
 A personal portfolio website for **[solomonbell.com](https://solomonbell.com)**, built with Next.js (App Router), React, TypeScript, and Tailwind CSS. The site presents projects, certificates, athletics, and contact information through a cohesive dark-themed UI with an interactive flip-card system, alongside a **Personal Investment Portfolio** showcase section built on a fully custom, tested financial engine.
 
-**Important:** the Investing section is currently in **placeholder mode**. It displays clearly-labeled sample holdings and mock performance data — see [Investing / Portfolio Section](#investing--portfolio-section) below. It does not currently represent any real investment activity.
+**Important:** the Investing section shows a **hypothetical portfolio**. No real money is invested and no trades were placed; it is labeled that way on the page. See [Investing / Portfolio Section](#investing--portfolio-section) below.
 
 The site is deployed on Vercel with the custom domain managed through Cloudflare DNS, and tracked with Google Analytics.
 
@@ -74,7 +74,7 @@ app/
 │   └── market-data/              # APIStocks adapter + config — the only provider-aware code
 │
 ├── api/
-│   └── revalidate-investing/     # Daily cron target: refreshes the homepage after market close
+│   └── revalidate-investing/     # Daily cron target: refreshes the homepage the morning after each trading day
 │
 └── dev/
     └── market-data-check/        # Local-only live-data verification page (404s outside development)
@@ -82,7 +82,7 @@ app/
 data/
 └── transactions.ts               # Empty fallback ledger — real transactions live in PORTFOLIO_LEDGER_JSON
 
-vercel.json                       # Weekday 23:30 UTC cron for the daily refresh
+vercel.json                       # 11:00 UTC Tue–Sat cron for the daily refresh
 
 public/
 └── images/                       # Project and certificate preview images
@@ -213,6 +213,15 @@ Coverage focuses on the parts of the codebase where a bug would produce a wrong 
 
 The `Investing` section (`app/sections/Investing.tsx`) is a Personal Investment Portfolio showcase: an interactive chart comparing portfolio performance against major market benchmarks, plus a holdings breakdown.
 
+### Hypothetical portfolio
+
+`app/lib/portfolio-mode.ts` holds two switches:
+
+- `PORTFOLIO_KIND` (`"hypothetical"` or `"real"`) drives the title, labels, description and disclaimer. Change it to `"real"` only together with a ledger of actual trades.
+- `PORTFOLIO_START` (`"open"` or `"close"`) says what the first day is measured from. With `"open"`, the ledger's first-day `BUY` prices are that day's opening prices; the chart gets a 0% point at the open, and SPY and QQQ are measured from their own opens. It must match the prices in `PORTFOLIO_LEDGER_JSON`.
+
+The ledger uses a notional $100,000 that never reaches the page. Record a `SPLIT` for any holding that splits, as with a real portfolio.
+
 ### Display states
 
 `app/sections/Investing.tsx` is a **server component**. It calls `getInvestingView()` (`app/lib/investing-view.ts`), which runs the Snapshot Builder, and passes the interactive client component (`InvestingClient.tsx`) only a mode plus, for real data, a sanitized percentage-only snapshot:
@@ -220,7 +229,8 @@ The `Investing` section (`app/sections/Investing.tsx`) is a Personal Investment 
 | State | When | What visitors see |
 |---|---|---|
 | Placeholder | The ledger has no `DEPOSIT` (`PORTFOLIO_LEDGER_JSON` unset or empty — the current state) | Deterministic mock data (`mockPortfolio`), "Placeholder" labels, and a disclaimer saying the holdings, performance **and** benchmark lines are simulated |
-| Live | The snapshot builds | Real percentages, benchmarks labelled "S&P 500 (SPY)" and "Nasdaq-100 (QQQ)", a "Data through …" date and "Price returns, excluding dividends. Updated daily after market close." |
+| Awaiting prices | The portfolio has started (`PORTFOLIO_START = "open"`), but the feed hasn't published the first day's prices yet, for up to 4 days after the start | "Tracking starts {date}", the starting holdings and allocations with "—" for returns, and the disclaimer. The build checks SPY first, so an empty feed costs 1 request instead of 68, and the page is rebuilt at most hourly until the prices arrive. Past the 4 days, missing first-day prices are an error |
+| Live | The snapshot builds | Real percentages, benchmarks labelled "S&P 500 (SPY)" and "Nasdaq-100 (QQQ)", a "Data through …" date and "Price returns, excluding dividends. Updated the morning after each trading day." |
 | Last good | A daily rebuild fails (API error, bad ledger) | The previously generated page, unchanged — Next.js ISR keeps serving it and retries on a later request |
 | Unavailable | The build fails and there is no earlier good page (e.g. during the first `next build` of a deployment) | A quiet "Portfolio data is temporarily unavailable" message; never a fabricated `+0.0%` |
 
@@ -317,18 +327,24 @@ The adapter calls APIStocks' `Daily` endpoint, which returns daily OHLC-style da
 
 ### Caching
 
-Requests to APIStocks use Next.js's built-in fetch caching:
+Each APIStocks request is made with `cache: "no-store"` and its result is cached with Next.js's `unstable_cache` instead:
 
 ```ts
-fetch(url, { next: { revalidate: 86400 } })
+unstable_cache(fetchDailyCloses, ["apistocks-daily"], { revalidate: 86400, tags: ["market-data"] })
 ```
 
-Market data is fetched server-side and cached for roughly 24 hours — it is not re-fetched on every visitor request. No additional cache layer (Redis, a database, a Cloudflare Worker) is used or currently needed.
+Market data is fetched server-side and cached for roughly 24 hours — it is not re-fetched on every visitor request. A response with no rows (for example, today's bar isn't published yet) is **never cached**: `fetchDailyCloses` throws for it, `unstable_cache` doesn't store a result that throws, and the provider then returns `[]`. The next build asks again instead of reusing the empty answer for 24 hours. Cache hits skip the rate limiter. No additional cache layer (Redis, a database, a Cloudflare Worker) is used or currently needed.
+
+### Request limits
+
+The free APIStocks plan allows 5,000 requests a month and 60 a minute. A rebuild makes one request per holding plus SPY and QQQ: 68 with 66 holdings, or roughly 2,100 a month at one rebuild a day, plus 68 per production deploy. Because 68 is over the per-minute limit, `rate-limit.ts` starts at most 50 per 61 seconds and a 429 is retried after the window. A rebuild therefore takes about a minute, which is why `next.config.ts` raises `staticPageGenerationTimeout` and `app/page.tsx` sets `maxDuration`.
+
+`next dev` waits the same way on each page load, so leave `PORTFOLIO_LEDGER_JSON` out of `.env.local` unless you're testing the live section.
 
 ### Daily refresh ($0 on Vercel Hobby)
 
 - **ISR:** `app/page.tsx` exports `revalidate = 86400`. The homepage is static HTML that Next.js regenerates at most once a day, in the background, on a visit after it goes stale.
-- **Cron:** `vercel.json` calls `/api/revalidate-investing` at 23:30 UTC on weekdays (after the 4 p.m. ET close in both EST and EDT). The route checks `CRON_SECRET`, then calls `revalidatePath("/")`, so the next visit rebuilds the page with that day's closes. On the Hobby plan crons run once a day and may fire at any point within the scheduled hour.
+- **Cron:** `vercel.json` calls `/api/revalidate-investing` at 11:00 UTC Tuesday to Saturday (6 a.m. EST / 7 a.m. EDT), the morning after each trading day. APIStocks publishes a day's bar some hours after the close (it had none for Dec 21, 2026 at 6:07 p.m. ET), so an evening refresh could find nothing new. The route checks `CRON_SECRET`, then marks the `market-data` tag stale. The next visitor gets the existing page instantly and triggers a background rebuild with the previous trading day's closes; visitors after that see the new page. On the Hobby plan crons run once a day and may fire at any point within the scheduled hour.
 - If a rebuild fails, the previous page stays up (see [Display states](#display-states)).
 
 With real data live, the public `Data through ...` date is the **latest trading date on which SPY, QQQ and every held position all have a close** — never today's calendar date, and never a date only some of those series have reached.
@@ -373,7 +389,7 @@ GitHub → Vercel → solomonbell.com
 
 - **Vercel** builds and hosts the Next.js application (both the static marketing pages and any server-side execution the market-data integration needs) and provides zero-config CI/CD on every push to `main`.
 - **Cloudflare** manages DNS/domain routing for `solomonbell.com` only — it does not host the application itself.
-- No Cloudflare Worker, KV, D1, Redis, or separate market-data backend is required by the current architecture. Vercel's built-in server-side execution and fetch caching are sufficient for the once-daily market-data refresh described above.
+- No Cloudflare Worker, KV, D1, Redis, or separate market-data backend is required by the current architecture. Vercel's built-in server-side execution and data cache are sufficient for the once-daily market-data refresh described above.
 
 ## Security Considerations
 

@@ -21,9 +21,23 @@
 // Server-only: it reads RAPIDAPI_KEY. Importing it from a client
 // component is a build error, so the key can never reach the browser.
 import "server-only";
+import { unstable_cache } from "next/cache";
 
-import { RAPIDAPI_HOST, RAPIDAPI_KEY_ENV_VAR } from "./config";
+import {
+  MARKET_DATA_TAG,
+  RAPIDAPI_HOST,
+  RAPIDAPI_KEY_ENV_VAR,
+  REQUESTS_PER_WINDOW,
+  REQUEST_WINDOW_MS,
+} from "./config";
 import { MarketDataError, type DailyPricePoint, type MarketDataProvider } from "./provider";
+import { createRateLimiter } from "./rate-limit";
+
+/** Shared by every request in this server process. */
+const waitForSlot = createRateLimiter(REQUESTS_PER_WINDOW, REQUEST_WINDOW_MS);
+
+/** Extra attempts after a 429 (e.g. a deploy and a refresh overlapping). */
+const MAX_RATE_LIMIT_RETRIES = 2;
 
 type ApiStocksResult = {
   Date: string;
@@ -57,7 +71,8 @@ function isFiniteNumber(value: unknown): value is number {
 
 /**
  * Pure normalization of an APIStocks `/daily` response body into sorted,
- * validated `DailyPricePoint[]` using `Close` only. Exported separately
+ * validated `DailyPricePoint[]` valued on `Close` (never
+ * `AdjClose`), carrying `Open` along when it's usable. Exported separately
  * from the network call so tests can exercise it with fixtures, without
  * making a live HTTP request.
  */
@@ -81,11 +96,75 @@ export function normalizeApiStocksResponse(symbol: string, body: unknown): Daily
         `APIStocks result ${i} for ${symbol} (${row.Date}) has an invalid Close field`
       );
     }
-    return { date: row.Date, close: row.Close };
+    return {
+      date: row.Date,
+      close: row.Close,
+      ...(isFiniteNumber(row.Open) && row.Open > 0 ? { open: row.Open } : {}),
+    };
   });
 
   return [...points].sort((a, b) => a.date.localeCompare(b.date));
 }
+
+/** A successful response with no rows, e.g. today's bar isn't published yet. */
+class NoPricesError extends Error {}
+
+/** One uncached request. Throws `NoPricesError` rather than returning []. */
+async function fetchDailyCloses(
+  symbol: string,
+  dateStart: string,
+  dateEnd: string
+): Promise<DailyPricePoint[]> {
+  const url = new URL(`https://${RAPIDAPI_HOST}/daily`);
+  url.searchParams.set("symbol", symbol);
+  url.searchParams.set("dateStart", dateStart);
+  url.searchParams.set("dateEnd", dateEnd);
+
+  const request = async () => {
+    await waitForSlot();
+    return fetch(url, {
+      headers: {
+        "x-rapidapi-host": RAPIDAPI_HOST,
+        "x-rapidapi-key": getRapidApiKey(),
+      },
+      cache: "no-store", // cached below instead, once we know it has prices
+    });
+  };
+
+  let res = await request();
+  for (let retry = 0; res.status === 429 && retry < MAX_RATE_LIMIT_RETRIES; retry++) {
+    await new Promise((resolve) => setTimeout(resolve, REQUEST_WINDOW_MS));
+    res = await request();
+  }
+
+  if (!res.ok) {
+    throw new MarketDataError(
+      `APIStocks request failed for ${symbol}: ${res.status} ${res.statusText}`
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    throw new MarketDataError(`APIStocks returned a non-JSON response for ${symbol}`);
+  }
+
+  const prices = normalizeApiStocksResponse(symbol, body);
+  if (prices.length === 0) throw new NoPricesError(symbol);
+  return prices;
+}
+
+/**
+ * Daily/EOD data, refreshed at most once a day rather than on every request
+ * (see "Caching" in the README). `unstable_cache` never stores a result that
+ * throws, so an empty response is asked for again on the next build instead
+ * of being reused for 24 hours. Cache hits also skip the rate limiter.
+ */
+const cachedDailyCloses = unstable_cache(fetchDailyCloses, ["apistocks-daily"], {
+  revalidate: 86400,
+  tags: [MARKET_DATA_TAG],
+});
 
 export class ApiStocksProvider implements MarketDataProvider {
   async getDailyCloses(
@@ -93,34 +172,11 @@ export class ApiStocksProvider implements MarketDataProvider {
     dateStart: string,
     dateEnd: string
   ): Promise<DailyPricePoint[]> {
-    const url = new URL(`https://${RAPIDAPI_HOST}/daily`);
-    url.searchParams.set("symbol", symbol);
-    url.searchParams.set("dateStart", dateStart);
-    url.searchParams.set("dateEnd", dateEnd);
-
-    const res = await fetch(url, {
-      headers: {
-        "x-rapidapi-host": RAPIDAPI_HOST,
-        "x-rapidapi-key": getRapidApiKey(),
-      },
-      // Daily/EOD data — refresh at most once a day rather than on every
-      // request. See the "Caching" section of the project README.
-      next: { revalidate: 86400 },
-    });
-
-    if (!res.ok) {
-      throw new MarketDataError(
-        `APIStocks request failed for ${symbol}: ${res.status} ${res.statusText}`
-      );
-    }
-
-    let body: unknown;
     try {
-      body = await res.json();
-    } catch {
-      throw new MarketDataError(`APIStocks returned a non-JSON response for ${symbol}`);
+      return await cachedDailyCloses(symbol, dateStart, dateEnd);
+    } catch (error) {
+      if (error instanceof NoPricesError) return [];
+      throw error;
     }
-
-    return normalizeApiStocksResponse(symbol, body);
   }
 }

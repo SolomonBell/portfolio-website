@@ -24,6 +24,18 @@ export const RAPIDAPI_HOST = "apistocks.p.rapidapi.com";
  */
 export const MARKET_DATA_PRICE_CONVENTION = "split-adjusted" as const;
 
+/**
+ * APIStocks' free plan allows 5,000 requests a month and 60 a minute
+ * (https://apistocks.com/pricing). One page rebuild needs one request per
+ * holding plus SPY and QQQ, which can be more than 60, so the adapter
+ * starts at most this many per window and waits for the next window.
+ */
+export const REQUESTS_PER_WINDOW = 50;
+export const REQUEST_WINDOW_MS = 61_000;
+
+/** Cache tag on every price request; the daily cron marks it stale. */
+export const MARKET_DATA_TAG = "market-data";
+
 /** Name of the server-only environment variable holding the RapidAPI key. */
 export const RAPIDAPI_KEY_ENV_VAR = "RAPIDAPI_KEY";
 

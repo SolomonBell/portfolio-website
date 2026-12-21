@@ -9,10 +9,15 @@ import Contact from "./sections/Contact";
 
 // Incremental Static Regeneration: the page is served as static HTML and
 // rebuilt at most once a day, which is when the Investing section picks up
-// new closing prices. The weekday cron (vercel.json ->
-// app/api/revalidate-investing) also marks it stale right after the
-// market close, so the update doesn't wait for this 24-hour timer.
+// new closing prices. The cron (vercel.json -> app/api/revalidate-investing)
+// also marks it stale at 11:00 UTC Tuesday to Saturday, the morning after
+// each trading day once the feed has published that day's prices, so the
+// update doesn't wait for this 24-hour timer.
 export const revalidate = 86400;
+
+// A rebuild waits out the price feed's per-minute limit (see
+// app/lib/market-data/config.ts), so it can take a few minutes.
+export const maxDuration = 300;
 
 export default function Home() {
   return (

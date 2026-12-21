@@ -3,7 +3,7 @@
   "crons": [
     {
       "path": "/api/revalidate-investing",
-      "schedule": "30 23 * * 1-5"
+      "schedule": "0 11 * * 2-6"
     }
   ]
 }

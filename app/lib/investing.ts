@@ -65,12 +65,15 @@ export type PortfolioSnapshot = {
  * What the server hands the Investing section:
  * - "placeholder": the real portfolio hasn't started (no DEPOSIT yet);
  *   the client shows `mockPortfolio` with its placeholder labels.
+ * - "awaiting-prices": the portfolio has started but its first prices
+ *   aren't published; the snapshot has holdings and no performance.
  * - "live": a real, sanitized snapshot (percentages only).
  * - "unavailable": the real snapshot couldn't be built and there's no
  *   earlier good one to fall back on.
  */
 export type InvestingView =
   | { mode: "placeholder" }
+  | { mode: "awaiting-prices"; snapshot: PortfolioSnapshot }
   | { mode: "live"; snapshot: PortfolioSnapshot }
   | { mode: "unavailable" };
 
@@ -121,6 +124,13 @@ export const LIVE_SERIES_META = [
   { key: "portfolio", label: "Portfolio", color: "#fafafa", width: 2.5 },
   { key: "spy", label: "S&P 500 (SPY)", color: "#38bdf8", width: 1.75 },
   { key: "qqq", label: "Nasdaq-100 (QQQ)", color: "#a78bfa", width: 1.75 },
+] as const satisfies readonly SeriesMeta[];
+
+/** Same, while the portfolio is hypothetical (see portfolio-mode.ts). */
+export const HYPOTHETICAL_SERIES_META = [
+  { ...LIVE_SERIES_META[0], label: "Hypothetical Portfolio" },
+  LIVE_SERIES_META[1],
+  LIVE_SERIES_META[2],
 ] as const satisfies readonly SeriesMeta[];
 
 export type SeriesMetaList = readonly SeriesMeta[];
@@ -490,12 +500,12 @@ export function getPerformanceForRange(
 
 // --- Formatters -----------------------------------------------------------
 
-export function formatPercent(value: number, digits = 1): string {
+export function formatPercent(value: number, digits = 2): string {
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
   return `${sign}${Math.abs(value).toFixed(digits)}%`;
 }
 
-export function formatPercentagePoints(value: number, digits = 1): string {
+export function formatPercentagePoints(value: number, digits = 2): string {
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
   return `${sign}${Math.abs(value).toFixed(digits)} pp`;
 }
@@ -538,10 +548,26 @@ export function formatAsOfDate(dateISO: string): string {
   return `${AP_MONTHS_ABBR[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
-/** e.g. "Aug 10, 2026" for the chart tooltip (daily closes, no time) */
+/** e.g. "Aug 10, 2026" for the chart tooltip (a daily close), or
+ * "Dec 21, 2026 (open)" for a portfolio's opening point, the only point
+ * whose time isn't midnight. */
 export function formatTooltipDate(dateISO: string): string {
   const d = new Date(dateISO);
-  return `${SHORT_MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  const day = `${SHORT_MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  return d.getUTCHours() > 0 ? `${day} (open)` : day;
+}
+
+/** The range whose date labels suit the data actually shown: a portfolio
+ * younger than the selected range would otherwise get a single "Dec" or
+ * "2026" label. */
+export function axisRangeForData(points: PerformancePoint[], range: RangeKey): RangeKey {
+  if (points.length === 0 || range === "5D") return range;
+  const first = new Date(points[0].date).getTime();
+  const last = new Date(points[points.length - 1].date).getTime();
+  const days = (last - first) / 86_400_000;
+  if (days <= 45) return "1M";
+  if (days <= 550 && (range === "5Y" || range === "Max")) return "1Y";
+  return range;
 }
 
 // --- X-axis tick candidates ------------------------------------------------
