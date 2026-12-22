@@ -72,12 +72,12 @@ export default function InvestingClient({ view }: { view: InvestingView }) {
           )}
         </div>
         <div className="mt-10">
-          <h3 className="text-sm font-medium text-neutral-400 tracking-wide uppercase">
-            {HYPOTHETICAL ? "Hypothetical Holdings" : "Holdings"}
-          </h3>
-          <div className="mt-4">
-            <HoldingsList holdings={holdings} range="Max" asOfDate={asOfDate} />
-          </div>
+          <HoldingsList
+            title={HYPOTHETICAL ? "Hypothetical Holdings" : "Holdings"}
+            holdings={holdings}
+            range="Max"
+            asOfDate={asOfDate}
+          />
         </div>
         <PortfolioDescription />
       </InvestingSection>
@@ -202,12 +202,12 @@ function PortfolioPanel({ snapshot, live }: { snapshot: PortfolioSnapshot; live:
       </div>
 
       <div className="mt-10">
-        <h3 className="text-sm font-medium text-neutral-400 tracking-wide uppercase">
-          {live ? (HYPOTHETICAL ? "Hypothetical Holdings" : "Holdings") : "Placeholder Holdings"}
-        </h3>
-        <div className="mt-4">
-          <HoldingsList holdings={snapshot.holdings} range={range} asOfDate={snapshot.asOfDate} />
-        </div>
+        <HoldingsList
+          title={live ? (HYPOTHETICAL ? "Hypothetical Holdings" : "Holdings") : "Placeholder Holdings"}
+          holdings={snapshot.holdings}
+          range={range}
+          asOfDate={snapshot.asOfDate}
+        />
       </div>
     </>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   formatPercent,
   getHoldingReturnForRange,
@@ -22,26 +22,61 @@ const VISIBLE_ROWS = 4;
  * bg-neutral-950) as a solid fill, for the sticky header and the fade. */
 const CARD_BG = "bg-neutral-950 bg-[linear-gradient(rgb(255_255_255/0.03),rgb(255_255_255/0.03))]";
 
-/** One row per sector. Hovering "+ N more" previews the rest in a floating
- * box (nothing moves); clicking, tapping or pressing Enter on the row opens
- * the full list with weights and returns. */
+/** The heading and counts form one button that shows or hides the whole
+ * list (closed by default). One row per sector. Hovering "+ N more" previews
+ * the rest in a floating box (nothing moves); clicking, tapping or pressing
+ * Enter on the row opens the full list with weights and returns. */
 export default function HoldingsList({
+  title,
   holdings,
   range,
   asOfDate,
 }: {
+  title: string;
   holdings: Holding[];
   range: RangeKey;
   asOfDate: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
   const groups = groupBySector(holdings);
 
   return (
     <>
-      <p className="text-sm text-neutral-400">
-        {count(holdings.length, "holding")} across {count(groups.length, "sector")}
-      </p>
-      <div className="mt-3 divide-y divide-white/10 rounded-2xl border border-white/10 bg-white/3">
+      <h3>
+        {/* Negative margins let the hover fill reach the sector rows' padding
+            without moving the text. */}
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls={listId}
+          className="-mx-4 -my-3 block w-[calc(100%+2rem)] cursor-pointer rounded-2xl px-4 py-3 text-left transition-colors hover:bg-white/5 sm:-mx-5 sm:w-[calc(100%+2.5rem)] sm:px-5"
+        >
+          <span className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-neutral-400 tracking-wide uppercase">
+              {title}
+            </span>
+            <svg
+              aria-hidden
+              viewBox="0 0 12 12"
+              className={`h-3 w-3 text-neutral-500 transition-transform ${open ? "rotate-180" : ""}`}
+            >
+              <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </span>
+          <span className="mt-4 block text-sm text-neutral-400">
+            {count(holdings.length, "holding")} across {count(groups.length, "sector")}
+          </span>
+        </button>
+      </h3>
+      {/* `hidden` removes the closed list from layout, the tab order and
+          screen readers, and keeps aria-controls pointing at it. */}
+      <div
+        id={listId}
+        hidden={!open}
+        className="mt-3 divide-y divide-white/10 rounded-2xl border border-white/10 bg-white/3"
+      >
         {groups.map((group) => (
           <SectorRow
             key={group.sector}

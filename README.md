@@ -50,7 +50,7 @@ app/
 │       ├── PerformanceChart.tsx      # Recharts line chart + hover tooltip for Investing
 │       ├── TrainingStrip.tsx         # Sideways-scrolling training log for Athletics
 │       ├── MoreSessions.tsx          # "+ N more" session popup on a training day card
-│       └── HoldingsList.tsx          # Holdings grouped into expandable sector bars for Investing
+│       └── HoldingsList.tsx          # Investing holdings: a closed-by-default dropdown of expandable sector bars
 │
 ├── sections/
 │   ├── Hero.tsx                 # Name, degree, school
