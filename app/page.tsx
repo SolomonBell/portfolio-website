@@ -12,7 +12,8 @@ import Contact from "./sections/Contact";
 // new closing prices. The cron (vercel.json -> app/api/revalidate-investing)
 // also marks it stale at 11:00 UTC Tuesday to Saturday, the morning after
 // each trading day once the feed has published that day's prices, so the
-// update doesn't wait for this 24-hour timer.
+// update doesn't wait for this 24-hour timer. The daily training sync
+// (app/api/sync-training) does the same for the Athletics section.
 export const revalidate = 86400;
 
 // A rebuild waits out the price feed's per-minute limit (see

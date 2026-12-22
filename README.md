@@ -50,6 +50,7 @@ app/
 │       ├── ProjectFlipCard.tsx       # Project variant — image front, skills + links back
 │       ├── CertFlipCard.tsx          # Certificate variant — image front, skills back
 │       ├── PerformanceChart.tsx      # Recharts line chart + hover tooltip for Investing
+│       ├── TrainingStrip.tsx         # Sideways-scrolling training log for Athletics
 │       └── HoldingsList.tsx          # Holdings grouped into expandable sector bars for Investing
 │
 ├── sections/
@@ -70,10 +71,13 @@ app/
 │   ├── build-portfolio-snapshot.ts  # Server-only: orchestrates the real-data pipeline
 │   ├── ledger-source.ts          # Server-only: loads + validates the private ledger (PORTFOLIO_LEDGER_JSON)
 │   ├── cron-auth.ts              # CRON_SECRET check for the daily refresh route
+│   ├── training/                 # TrainingPeaks feed reader, storage and view for the training log
 │   ├── portfolio/                # Provider-independent financial engine — see below
 │   └── market-data/              # APIStocks adapter + config — the only provider-aware code
 │
 ├── api/
+│   ├── sync-training/            # Daily cron target: saves new finished TrainingPeaks sessions
+│   ├── training-status/          # ok / not ok: did the last sync work? (checked by GitHub Actions)
 │   └── revalidate-investing/     # Daily cron target: refreshes the homepage the morning after each trading day
 │
 └── dev/
@@ -82,7 +86,7 @@ app/
 data/
 └── transactions.ts               # Empty fallback ledger — real transactions live in PORTFOLIO_LEDGER_JSON
 
-vercel.json                       # 11:00 UTC Tue–Sat cron for the daily refresh
+vercel.json                       # 11:00 UTC Tue–Sat cron for the daily refresh; 10:00 UTC daily for the training sync
 
 public/
 └── images/                       # Project and certificate preview images
@@ -122,6 +126,7 @@ NEXT_PUBLIC_GA_ID=
 RAPIDAPI_KEY=
 PORTFOLIO_LEDGER_JSON=
 CRON_SECRET=
+TRAININGPEAKS_FEED_URL=
 ```
 
 | Variable | Needed for | Visibility |
@@ -177,6 +182,10 @@ Format: a JSON array of transactions in the `Transaction` format from `app/lib/p
 ### `CRON_SECRET`
 
 A long random string (e.g. `openssl rand -hex 32`). When it is set, Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` to `/api/revalidate-investing`; the route rejects every other request with `401`, and fails closed (rejects everything) if the variable is missing.
+
+### `TRAININGPEAKS_FEED_URL`
+
+The private TrainingPeaks calendar link (Settings > Account > Calendar), server only. Anyone holding it can read the calendar, so never commit it. Set it for **Production** and, to see real sessions in previews, **Preview**. See [Training Log](#training-log).
 
 ## Testing
 
@@ -380,6 +389,15 @@ The wiring is done; going live is configuration:
 ## Ranges: daily data only
 
 APIStocks provides end-of-day closes only, so there is no `1D` range and no intraday data, real or simulated. `5D` is the last five daily moves (measured from the close five trading days earlier).
+
+## Training Log
+
+The Athletics section shows a sideways-scrolling strip of finished TrainingPeaks sessions, starting from `TRAINING_LOG_START` in `app/lib/training/config.ts`.
+
+- **Sync:** `vercel.json` calls `/api/sync-training` daily at 10:00 UTC. It reads the calendar feed, keeps workouts that have an `Actual Time`, and saves them to one JSON file in a **private Vercel Blob store** connected to the project (the feed itself forgets sessions after about 5 days).
+- **What is kept:** date, sport, session time, and a short workout description. The description is built only from fixed wording in `app/lib/training/describe.ts` plus time-based intervals such as `3 × 20 min`. Distance, splits, watts, weight, comments and original titles are never saved, logged or sent to the browser.
+- **Previews and local development** read the feed directly and save nothing. Without `TRAININGPEAKS_FEED_URL` they show labeled sample sessions.
+- **Alert:** `.github/workflows/training-log-check.yml` checks `/api/training-status` daily and fails, which emails the owner, if the last sync is over 24 hours old. GitHub pauses scheduled workflows after 60 days without repo activity.
 
 ## Deployment
 
