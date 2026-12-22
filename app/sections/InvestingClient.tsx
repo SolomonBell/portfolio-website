@@ -33,12 +33,11 @@ const PLACEHOLDER_DISCLAIMER =
 const LIVE_DISCLAIMER =
   "Returns are time-weighted price returns of my personal portfolio, excluding dividends, compared with the SPY and QQQ ETFs' price returns as proxies for the S&P 500 and Nasdaq-100. Holdings and returns are shown as percentages only. This is not investment advice, and past performance does not guarantee future results.";
 
-const HYPOTHETICAL_START =
+const HYPOTHETICAL_RETURNS_NOTE = `${
   PORTFOLIO_START === "open"
-    ? "It assumes every stock was bought at its opening price on Dec. 21, 2026. The stocks and weights were finalized after the market closed that day, so the first day's result was already known."
-    : "It assumes every stock was bought at its closing price on Dec. 21, 2026.";
-
-const HYPOTHETICAL_DISCLAIMER = `This portfolio is hypothetical. No real money is invested and no trades were placed. ${HYPOTHETICAL_START} It uses fractional shares and ignores trading costs and taxes. Returns are price returns, excluding dividends, compared with the SPY and QQQ ETFs over the same period as proxies for the S&P 500 and Nasdaq-100. This is not investment advice, and hypothetical or past performance does not guarantee future results.`;
+    ? "Returns start from opening prices on Dec. 21, 2026 and exclude dividends; I finalized the picks after that day's close."
+    : "Returns start from closing prices on Dec. 21, 2026 and exclude dividends."
+} Market data: APIStocks. Not investment advice.`;
 
 export default function InvestingClient({ view }: { view: InvestingView }) {
   if (view.mode === "unavailable") {
@@ -66,15 +65,11 @@ export default function InvestingClient({ view }: { view: InvestingView }) {
             First results against the S&P 500 and Nasdaq-100 appear once that day&apos;s
             prices are published.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-xs text-neutral-500">
-            {HYPOTHETICAL && (
-              <>
-                <span>Hypothetical portfolio, no real money invested</span>
-                <span>·</span>
-              </>
-            )}
-            <DisclaimerControl text={HYPOTHETICAL ? HYPOTHETICAL_DISCLAIMER : LIVE_DISCLAIMER} />
-          </div>
+          {!HYPOTHETICAL && (
+            <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-xs text-neutral-500">
+              <DisclaimerControl text={LIVE_DISCLAIMER} />
+            </div>
+          )}
         </div>
         <div className="mt-10">
           <h3 className="text-sm font-medium text-neutral-400 tracking-wide uppercase">
@@ -117,8 +112,8 @@ function PortfolioPanel({ snapshot, live }: { snapshot: PortfolioSnapshot; live:
   const [range, setRange] = useState<RangeKey>("1Y");
   const liveSeries = HYPOTHETICAL ? HYPOTHETICAL_SERIES_META : LIVE_SERIES_META;
   const series = live ? liveSeries : SERIES_META;
-
-  const liveDisclaimer = HYPOTHETICAL ? HYPOTHETICAL_DISCLAIMER : LIVE_DISCLAIMER;
+  // The hypothetical portfolio puts its notes in the description instead.
+  const showCaption = !(live && HYPOTHETICAL);
 
   const data = useMemo(() => getPerformanceForRange(snapshot, range), [snapshot, range]);
 
@@ -179,33 +174,29 @@ function PortfolioPanel({ snapshot, live }: { snapshot: PortfolioSnapshot; live:
           ))}
         </div>
 
-        {vsSpy !== null && (
+        {showCaption && vsSpy !== null && (
           <p className="mt-2 text-center text-xs text-neutral-500">
             vs. S&P 500 {formatPercentagePoints(vsSpy)}
           </p>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-xs text-neutral-500">
-          {live ? (
-            <>
-              {HYPOTHETICAL && (
-                <>
-                  <span>Hypothetical portfolio, no real money invested</span>
-                  <span>·</span>
-                </>
-              )}
-              <span>Data through {formatAsOfDate(snapshot.asOfDate)}</span>
-              <span>·</span>
-              <span>Price returns, excluding dividends. Updated the morning after each trading day.</span>
-              <span>·</span>
-              <span>Market data: APIStocks</span>
-            </>
-          ) : (
-            <span>Placeholder data — for demonstration only</span>
-          )}
-          <span>·</span>
-          <DisclaimerControl text={live ? liveDisclaimer : PLACEHOLDER_DISCLAIMER} />
-        </div>
+        {showCaption && (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-xs text-neutral-500">
+            {live ? (
+              <>
+                <span>Data through {formatAsOfDate(snapshot.asOfDate)}</span>
+                <span>·</span>
+                <span>Price returns, excluding dividends. Updated the morning after each trading day.</span>
+                <span>·</span>
+                <span>Market data: APIStocks</span>
+              </>
+            ) : (
+              <span>Placeholder data — for demonstration only</span>
+            )}
+            <span>·</span>
+            <DisclaimerControl text={live ? LIVE_DISCLAIMER : PLACEHOLDER_DISCLAIMER} />
+          </div>
+        )}
       </div>
 
       <div className="mt-10">
@@ -232,10 +223,8 @@ function PortfolioDescription() {
     <div className="mt-10 space-y-4 text-neutral-300 leading-relaxed">
       {HYPOTHETICAL ? (
         <p className="indent-8">
-          This is a hypothetical portfolio I built to test my stock selection against
-          the broader market. No real money is invested. It tracks how these
-          stocks would have performed since Dec. 21, 2026, against major market
-          benchmarks.
+          This is a hypothetical portfolio I built to test my stock picks against
+          the broader market. No real money is invested. {HYPOTHETICAL_RETURNS_NOTE}
         </p>
       ) : (
         <p className="indent-8">
@@ -246,12 +235,9 @@ function PortfolioDescription() {
         </p>
       )}
       <p className="indent-8">
-        My investment approach focuses on identifying companies that I believe have
-        the potential to outperform the market over the long term. I look for
-        durable competitive advantages, strong opportunities for sustained growth,
-        and businesses whose long-term prospects I believe are not fully reflected
-        in their current valuation. Sustained market outperformance is a difficult
-        benchmark: according to S&P Dow Jones Indices, just{" "}
+        I look for companies with durable competitive advantages, room to grow, and
+        long-term prospects I believe their valuations don&apos;t fully reflect.
+        Beating the market is hard: according to S&P Dow Jones Indices, just{" "}
         <a href={spiva} target="_blank" rel="noopener noreferrer" className={linkClass}>
           14.41%
         </a>{" "}
@@ -260,8 +246,7 @@ function PortfolioDescription() {
         <a href={spiva} target="_blank" rel="noopener noreferrer" className={linkClass}>
           10.07%
         </a>{" "}
-        did so over 15 years. My goal is to achieve that kind of sustained
-        outperformance over the long term.
+        did so over 15 years. My goal is to be in that group.
       </p>
     </div>
   );
