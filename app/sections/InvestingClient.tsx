@@ -125,11 +125,13 @@ function PortfolioPanel({ snapshot, live }: { snapshot: PortfolioSnapshot; live:
   return (
     <>
       <div className="mt-10 rounded-2xl border border-white/10 bg-white/3 p-5 sm:p-6">
-        <h3 className="text-center text-lg font-medium text-white">
-          {live ? "Performance vs. Benchmarks" : "Draft Placeholder Portfolio"}
-        </h3>
+        {!live && (
+          <h3 className="mb-4 text-center text-lg font-medium text-white">
+            Draft Placeholder Portfolio
+          </h3>
+        )}
 
-        <div className="mt-4 flex gap-4 overflow-x-auto border-b border-white/10 sm:gap-6">
+        <div className="flex gap-4 overflow-x-auto border-b border-white/10 sm:gap-6">
           {RANGE_OPTIONS.map((r) => (
             <button
               key={r}
