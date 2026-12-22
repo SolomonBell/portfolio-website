@@ -4,10 +4,10 @@ export const TRAINING_LOG_START = "2026-12-21";
 /** The strip shows this many of the latest training days; older ones stay stored. */
 export const MAX_DAYS_SHOWN = 30;
 
-/** Only sessions longer than this are named or counted in "+ N more", so
- * daily stretching and core work stay out. They still count toward the
- * day's total time. */
-export const MIN_LISTED_MINUTES = 25;
+/** Only sessions longer than this are named, so daily stretching and core
+ * work stay unnamed. They still count toward "+ N more" and the day's total
+ * time. */
+export const MIN_NAMED_MINUTES = 25;
 
 /** Private TrainingPeaks calendar link. Anyone holding it can read the
  * calendar, so it lives only in this server-side variable. */

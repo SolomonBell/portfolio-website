@@ -58,7 +58,7 @@ describe("publicTitle", () => {
 });
 
 describe("groupByDay", () => {
-  it("totals every session but lists only those over 25 minutes", () => {
+  it("totals and counts every session but names only those over 25 minutes", () => {
     const days = groupByDay([
       session("a", "2026-12-28", { minutes: 24, title: "Static Stretching" }),
       session("b", "2026-12-28", { minutes: 90, title: "Steady state" }),
@@ -69,8 +69,8 @@ describe("groupByDay", () => {
       session("g", "2026-12-30", { minutes: 24, title: "Static Stretching" }),
     ]);
     expect(days.map((d) => [d.date, d.minutes, d.main.map((m) => m.title), d.moreCount])).toEqual([
-      ["2026-12-30", 84, ["UT2"], 0],
-      ["2026-12-28", 210, ["Steady state", "Erg"], 1],
+      ["2026-12-30", 84, ["UT2"], 1],
+      ["2026-12-28", 210, ["Steady state", "Erg"], 3],
     ]);
   });
 
@@ -79,7 +79,7 @@ describe("groupByDay", () => {
       session("a", "2026-12-28", { minutes: 10, title: "Core" }),
       session("b", "2026-12-28", { minutes: 24, title: "Static Stretching" }),
     ]);
-    expect([day.main.map((m) => m.title), day.moreCount]).toEqual([["Static Stretching"], 0]);
+    expect([day.main.map((m) => m.title), day.moreCount]).toEqual([["Static Stretching"], 1]);
   });
 });
 

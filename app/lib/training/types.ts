@@ -29,6 +29,6 @@ export type TrainingDay = {
   minutes: number;
   /** The longest sessions, longest first. */
   main: { id: string; title: string }[];
-  /** Other sessions over MIN_LISTED_MINUTES. */
+  /** Every session not named above, short ones included. */
   moreCount: number;
 };

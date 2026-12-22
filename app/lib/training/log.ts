@@ -1,4 +1,4 @@
-import { MIN_LISTED_MINUTES } from "./config";
+import { MIN_NAMED_MINUTES } from "./config";
 import type { FeedContents } from "./feed";
 import type { TrainingDay, TrainingLog, TrainingSession } from "./types";
 
@@ -41,14 +41,14 @@ export function groupByDay(sessions: TrainingSession[]): TrainingDay[] {
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([date, day]) => {
       const longestFirst = [...day].sort((a, b) => b.minutes - a.minutes);
-      const long = longestFirst.filter((s) => s.minutes > MIN_LISTED_MINUTES);
+      const long = longestFirst.filter((s) => s.minutes > MIN_NAMED_MINUTES);
       // A day of short sessions only still names its longest one.
-      const listed = long.length > 0 ? long : longestFirst.slice(0, 1);
+      const named = (long.length > 0 ? long : longestFirst.slice(0, 1)).slice(0, TITLES_PER_DAY);
       return {
         date,
         minutes: day.reduce((sum, s) => sum + s.minutes, 0),
-        main: listed.slice(0, TITLES_PER_DAY).map((s) => ({ id: s.id, title: s.title ?? s.sport })),
-        moreCount: Math.max(listed.length - TITLES_PER_DAY, 0),
+        main: named.map((s) => ({ id: s.id, title: s.title ?? s.sport })),
+        moreCount: day.length - named.length,
       };
     });
 }
