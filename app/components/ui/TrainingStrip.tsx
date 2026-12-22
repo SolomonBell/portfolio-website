@@ -50,16 +50,26 @@ export default function TrainingStrip({
               <time dateTime={day.date} className="text-xs text-neutral-400">
                 {formatDate(day.date)}
               </time>
-              <span className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-white">
-                {formatDuration(day.minutes)}
-              </span>
-              <ul className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm leading-snug">
-                {day.main.map((s) => (
-                  <li key={s.id} className="text-neutral-200">
-                    {s.title}
-                  </li>
-                ))}
-              </ul>
+              {day.main.length === 0 ? (
+                <span className="mt-2 text-2xl font-semibold tracking-tight text-neutral-400">
+                  Rest Day
+                </span>
+              ) : (
+                <>
+                  {day.minutes !== null && (
+                    <span className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-white">
+                      {formatDuration(day.minutes)}
+                    </span>
+                  )}
+                  <ul className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm leading-snug">
+                    {day.main.map((s) => (
+                      <li key={s.id} className="text-neutral-200">
+                        {s.title}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               {day.moreCount > 0 && (
                 <span className="mt-2 text-xs text-neutral-400">+ {day.moreCount} more</span>
               )}

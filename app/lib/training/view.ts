@@ -13,8 +13,8 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { FEED_URL_ENV_VAR, MAX_DAYS_SHOWN, TRAINING_TAG } from "./config";
 import { fetchFeed } from "./feed";
-import { groupByDay } from "./log";
-import { SAMPLE_SESSIONS } from "./samples";
+import { groupByDay, mergeLog } from "./log";
+import { SAMPLE_LOG } from "./samples";
 import { readLog } from "./store";
 import type { TrainingDay, TrainingLog } from "./types";
 
@@ -26,8 +26,8 @@ export const getCachedLog: () => Promise<TrainingLog | null> = unstable_cache(
   cacheOptions
 );
 
-const getFeedSessions = unstable_cache(
-  async () => (await fetchFeed()).sessions,
+const getFeedLog = unstable_cache(
+  async () => mergeLog(null, await fetchFeed(), "", new Date()),
   ["training-feed-preview"],
   cacheOptions
 );
@@ -38,12 +38,12 @@ export async function getTrainingView(): Promise<TrainingView> {
   try {
     if (process.env.VERCEL_ENV === "production") {
       const log = await getCachedLog();
-      return { days: groupByDay(log?.sessions ?? []).slice(0, MAX_DAYS_SHOWN), isSample: false };
+      return { days: log ? groupByDay(log).slice(0, MAX_DAYS_SHOWN) : [], isSample: false };
     }
     if (process.env[FEED_URL_ENV_VAR]) {
-      return { days: groupByDay(await getFeedSessions()), isSample: false };
+      return { days: groupByDay(await getFeedLog()), isSample: false };
     }
-    return { days: groupByDay(SAMPLE_SESSIONS), isSample: true };
+    return { days: groupByDay(SAMPLE_LOG), isSample: true };
   } catch (error) {
     console.error("[training] could not load sessions:", error instanceof Error ? error.message : "unknown");
     return { days: [], isSample: false };

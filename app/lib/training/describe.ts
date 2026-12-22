@@ -30,9 +30,20 @@ export function describeSport(title: string): string {
   return match(SPORTS, prefix) ?? match(SPORTS, title) ?? "Training";
 }
 
-/** Titles that name a known distance or a result without using a number.
- * These show the sport only. */
-const SENSITIVE = /\b(tests?|time ?trials?|tt|marathon|weigh\w*)\b/i;
+/** Titles that name a known distance or weight without using a number.
+ * These show the sport only (or "Race" / "Test"). */
+const SENSITIVE = /\b(marathon|weigh\w*)\b/i;
+
+// The word alone, not "race pace", "test prep" or "race warm-up".
+const NOT_THE_EVENT = /\b(pace|prep\w*|practice|warm[- ]?up|cool[- ]?down)\b/i;
+
+/** "Race" or "Test" if the session is one. These are the day's main session
+ * however short they are. */
+export function keySessionLabel(title: string): "Race" | "Test" | null {
+  if (NOT_THE_EVENT.test(title)) return null;
+  if (/\brace\b/i.test(title)) return "Race";
+  return /\b(test|time ?trial|tt)\b/i.test(title) ? "Test" : null;
+}
 
 // "3x20min", "3 x 20'", "8 × 40 sec". A bare "m" is not accepted because it
 // usually means meters, and a number right after the unit (1'45) is a split.
@@ -47,7 +58,7 @@ const MAX_TITLE_LENGTH = 48;
 
 /** The publishable title, or null if nothing safe is left. */
 export function publicTitle(rawTitle: string): string | null {
-  if (SENSITIVE.test(rawTitle)) return null;
+  if (SENSITIVE.test(rawTitle)) return keySessionLabel(rawTitle);
 
   // Drop a leading "Rowing: " and anything after "@", where targets go.
   let title = rawTitle.normalize("NFKC").replace(/\s+/g, " ").trim();

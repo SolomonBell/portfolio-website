@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   try {
     const feed = await fetchFeed();
     const stored = await readLog();
-    const log = mergeLog(stored?.sessions ?? [], feed, TRAINING_LOG_START, new Date());
+    const log = mergeLog(stored, feed, TRAINING_LOG_START, new Date());
     await writeLog(log);
     revalidateTag(TRAINING_TAG, "max");
     return Response.json({ finishedInFeed: feed.sessions.length, stored: log.sessions.length });

@@ -5,8 +5,9 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { FEED_URL_ENV_VAR, TRAINING_TIME_ZONE } from "./config";
-import { describeSport, publicTitle } from "./describe";
+import { FEED_URL_ENV_VAR } from "./config";
+import { describeSport, keySessionLabel, publicTitle } from "./describe";
+import { localDate } from "./dates";
 import type { TrainingSession } from "./types";
 
 /** Messages never include the feed link or any workout text. */
@@ -58,8 +59,7 @@ function parseDate(start: Property | undefined): string | null {
   if (!m) return null;
   if (!m[7]) return `${m[1]}-${m[2]}-${m[3]}`;
   const utc = new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`);
-  // en-CA formats as YYYY-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TRAINING_TIME_ZONE }).format(utc);
+  return localDate(utc);
 }
 
 function parseActualMinutes(description: string): number | null {
@@ -96,6 +96,7 @@ export function parseFeed(ics: string): FeedContents {
       sport: describeSport(title),
       minutes,
       title: publicTitle(title),
+      isKey: keySessionLabel(title) !== null,
     });
   }
 

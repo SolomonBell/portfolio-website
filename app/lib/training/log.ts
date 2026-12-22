@@ -1,4 +1,5 @@
-import { MIN_NAMED_MINUTES } from "./config";
+import { MIN_NAMED_MINUTES, REST_DAY_CHECK } from "./config";
+import { addDays, localDate } from "./dates";
 import type { FeedContents } from "./feed";
 import type { TrainingDay, TrainingLog, TrainingSession } from "./types";
 
@@ -12,43 +13,69 @@ export function sortSessions(sessions: TrainingSession[]): TrainingSession[] {
  * already stored is updated. One that has disappeared from the feed is
  * removed only if its day is still well inside the feed's window, meaning it
  * was deleted in TrainingPeaks; older sessions have simply aged out and stay.
+ *
+ * Empty days are recorded as rest days here, rather than worked out from gaps
+ * when the page is drawn, so that days missed during an outage are left out
+ * instead of being shown as rest.
  */
 export function mergeLog(
-  stored: TrainingSession[],
+  stored: Pick<TrainingLog, "sessions" | "restDays"> | null,
   feed: FeedContents,
   startDate: string,
   now: Date
 ): TrainingLog {
   const byId = new Map(
-    stored.filter((s) => s.date <= feed.firstDate || feed.eventIds.has(s.id)).map((s) => [s.id, s])
+    (stored?.sessions ?? [])
+      .filter((s) => s.date <= feed.firstDate || feed.eventIds.has(s.id))
+      .map((s) => [s.id, s])
   );
   for (const session of feed.sessions) byId.set(session.id, session);
+  const sessions = sortSessions([...byId.values()].filter((s) => s.date >= startDate));
+
+  const today = localDate(now);
+  const trained = new Set(sessions.map((s) => s.date));
+  const restDays = new Set(stored?.restDays ?? []);
+  for (let ago = REST_DAY_CHECK.from; ago >= REST_DAY_CHECK.to; ago--) {
+    restDays.add(addDays(today, -ago));
+  }
+
   return {
     syncedAt: now.toISOString(),
-    sessions: sortSessions([...byId.values()].filter((s) => s.date >= startDate)),
+    sessions,
+    restDays: [...restDays].filter((d) => d >= startDate && !trained.has(d)).sort().reverse(),
   };
 }
 
-/** Named on each day's card, longest first. */
+/** Named on each day's card. */
 const TITLES_PER_DAY = 2;
 
-/** One entry per day trained, newest first. Rest days are left out. */
-export function groupByDay(sessions: TrainingSession[]): TrainingDay[] {
-  const byDate = new Map<string, TrainingSession[]>();
+function summarizeDay(date: string, day: TrainingSession[]): TrainingDay {
+  const ranked = [...day].sort(
+    (a, b) => Number(b.isKey) - Number(a.isKey) || b.minutes - a.minutes
+  );
+  const worthNaming = ranked.filter((s) => s.isKey || s.minutes > MIN_NAMED_MINUTES);
+  // A day of short sessions only still names its longest one.
+  const named = (worthNaming.length > 0 ? worthNaming : ranked.slice(0, 1)).slice(0, TITLES_PER_DAY);
+  const total = day.reduce((sum, s) => sum + s.minutes, 0);
+  const revealsResult = day.length === 1 && day[0].isKey && total <= MIN_NAMED_MINUTES;
+
+  return {
+    date,
+    minutes: revealsResult ? null : total,
+    main: named.map((s) => ({ id: s.id, title: s.title ?? s.sport })),
+    moreCount: day.length - named.length,
+  };
+}
+
+/** One entry per training day or confirmed rest day, newest first. */
+export function groupByDay({
+  sessions,
+  restDays,
+}: Pick<TrainingLog, "sessions" | "restDays">): TrainingDay[] {
+  const byDate = new Map<string, TrainingSession[]>(restDays.map((d) => [d, []]));
   for (const s of sessions) byDate.set(s.date, [...(byDate.get(s.date) ?? []), s]);
 
   return [...byDate]
     .sort(([a], [b]) => b.localeCompare(a))
-    .map(([date, day]) => {
-      const longestFirst = [...day].sort((a, b) => b.minutes - a.minutes);
-      const long = longestFirst.filter((s) => s.minutes > MIN_NAMED_MINUTES);
-      // A day of short sessions only still names its longest one.
-      const named = (long.length > 0 ? long : longestFirst.slice(0, 1)).slice(0, TITLES_PER_DAY);
-      return {
-        date,
-        minutes: day.reduce((sum, s) => sum + s.minutes, 0),
-        main: named.map((s) => ({ id: s.id, title: s.title ?? s.sport })),
-        moreCount: day.length - named.length,
-      };
-    });
+    .map(([date, day]) => summarizeDay(date, day));
 }

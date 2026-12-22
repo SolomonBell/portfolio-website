@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { describeSport, publicTitle } from "./describe";
+import { describeSport, keySessionLabel, publicTitle } from "./describe";
 import { fetchFeed, parseFeed } from "./feed";
 import { groupByDay, mergeLog } from "./log";
 import type { TrainingSession } from "./types";
@@ -20,8 +20,11 @@ function event(uid: string, date: string, summary: string, description: string) 
 const calendar = (...events: string[]) =>
   ["BEGIN:VCALENDAR", ...events, "END:VCALENDAR"].join("\r\n");
 
+const group = (sessions: TrainingSession[], restDays: string[] = []) =>
+  groupByDay({ sessions, restDays });
+
 const session = (id: string, date: string, extra: Partial<TrainingSession> = {}) => ({
-  id, date, sport: "Erg", minutes: 60, title: null, ...extra,
+  id, date, sport: "Erg", minutes: 60, title: null, isKey: false, ...extra,
 });
 
 describe("publicTitle", () => {
@@ -44,7 +47,10 @@ describe("publicTitle", () => {
     ["Hold 310W, 1:45.2", "Hold"],
     ["AT pieces (1:42-1:44)", "Pieces"],
     ["10k 36:12", null],
-    ["2k test 6:05.3", null],
+    ["2k test 6:05.3", "Test"],
+    ["2k Erg Test @ 1:31", "Erg Test"],
+    ["Race: 1000m 3:02", "Race"],
+    ["Half marathon test", "Test"],
     ["Half marathon erg", null],
     ["Weigh-in 82.4kg", null],
     ["", null],
@@ -57,9 +63,44 @@ describe("publicTitle", () => {
   });
 });
 
+describe("keySessionLabel", () => {
+  it.each([
+    ["2k Test", "Test"],
+    ["10' TT", "Test"],
+    ["Race Day", "Race"],
+    ["Race pace intervals", null],
+    ["Test Warm-Up", null],
+    ["Latest contest row", null],
+  ])("%s -> %s", (title, expected) => {
+    expect(keySessionLabel(title)).toBe(expected);
+  });
+});
+
 describe("groupByDay", () => {
+  it("names a short race or test first", () => {
+    const [day] = group([
+      session("a", "2026-12-28", { minutes: 60, title: "Easy ride" }),
+      session("b", "2026-12-28", { minutes: 7, title: "Test", isKey: true }),
+      session("c", "2026-12-28", { minutes: 40, title: "Easy run" }),
+    ]);
+    expect(day).toMatchObject({ minutes: 107, moreCount: 1 });
+    expect(day.main.map((m) => m.title)).toEqual(["Test", "Easy ride"]);
+  });
+
+  it("hides the total when it would be a test result", () => {
+    const [day] = group([session("a", "2026-12-28", { minutes: 7, title: "Test", isKey: true })]);
+    expect(day.minutes).toBeNull();
+  });
+
+  it("puts rest days in order", () => {
+    const days = group([session("a", "2026-12-28"), session("b", "2026-12-30")], ["2026-12-29"]);
+    expect(days.map((d) => [d.date, d.main.length])).toEqual([
+      ["2026-12-30", 1], ["2026-12-29", 0], ["2026-12-28", 1],
+    ]);
+  });
+
   it("totals and counts every session but names only those over 25 minutes", () => {
-    const days = groupByDay([
+    const days = group([
       session("a", "2026-12-28", { minutes: 24, title: "Static Stretching" }),
       session("b", "2026-12-28", { minutes: 90, title: "Steady state" }),
       session("c", "2026-12-28", { minutes: 45 }),
@@ -75,7 +116,7 @@ describe("groupByDay", () => {
   });
 
   it("names the longest session on a day with only short ones", () => {
-    const [day] = groupByDay([
+    const [day] = group([
       session("a", "2026-12-28", { minutes: 10, title: "Core" }),
       session("b", "2026-12-28", { minutes: 24, title: "Static Stretching" }),
     ]);
@@ -106,7 +147,7 @@ describe("parseFeed", () => {
       )
     );
     expect(sessions).toEqual([
-      { id: expect.stringMatching(/^[0-9a-f]{16}$/), date: "2026-12-21", sport: "Rowing", minutes: 84, title: "Intervals" },
+      { id: expect.stringMatching(/^[0-9a-f]{16}$/), date: "2026-12-21", sport: "Rowing", minutes: 84, title: "Intervals", isKey: false },
     ]);
     expect(eventIds.size).toBe(2);
     expect(firstDate).toBe("2026-12-21");
@@ -145,13 +186,22 @@ describe("mergeLog", () => {
       session("edge", "2026-12-31"),
       session("old", "2026-12-28"),
     ];
-    const log = mergeLog(stored, feed, "2026-12-28", now);
+    const log = mergeLog({ sessions: stored, restDays: [] }, feed, "2026-12-28", now);
     expect(log.sessions.map((s) => s.id)).toEqual(["new", "edited", "unmarked", "edge", "old"]);
     expect(log.sessions[1].minutes).toBe(75);
     expect(log.syncedAt).toBe("2027-01-05T10:00:00.000Z");
   });
 
+  it("records settled empty days as rest, keeps earlier ones, and undoes one that fills in", () => {
+    const log = mergeLog(
+      { sessions: [], restDays: ["2027-01-03", "2026-12-29"] }, feed, "2026-12-28", now
+    );
+    // Jan 5 sync: Jan 1-3 are settled and Jan 3 now has a session. Jan 4 and
+    // 5 are too recent, and Dec 30-31 are too old to be sure about.
+    expect(log.restDays).toEqual(["2027-01-02", "2027-01-01", "2026-12-29"]);
+  });
+
   it("ignores sessions before the start date", () => {
-    expect(mergeLog([], feed, "2027-01-04", now).sessions.map((s) => s.id)).toEqual(["new"]);
+    expect(mergeLog(null, feed, "2027-01-04", now).sessions.map((s) => s.id)).toEqual(["new"]);
   });
 });

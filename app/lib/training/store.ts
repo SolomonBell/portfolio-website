@@ -15,7 +15,7 @@ export async function readLog(): Promise<TrainingLog | null> {
   const result = await get(PATHNAME, { access: "private", useCache: false });
   if (!result) return null;
   const log = (await new Response(result.stream).json()) as TrainingLog;
-  if (typeof log?.syncedAt !== "string" || !Array.isArray(log.sessions)) {
+  if (typeof log?.syncedAt !== "string" || !Array.isArray(log.sessions) || !Array.isArray(log.restDays)) {
     throw new Error("the stored training log is malformed");
   }
   return log;

@@ -13,6 +13,8 @@ export type TrainingSession = {
   /** The workout title with every number that could reveal a split, load or
    * distance removed (see describe.ts); null shows the sport alone. */
   title: string | null;
+  /** A race or test: named first on its day, however short. */
+  isKey: boolean;
 };
 
 export type TrainingLog = {
@@ -20,14 +22,17 @@ export type TrainingLog = {
   syncedAt: string;
   /** Newest first. */
   sessions: TrainingSession[];
+  /** Days confirmed to have no sessions, newest first. */
+  restDays: string[];
 };
 
 /** What one card in the strip shows. */
 export type TrainingDay = {
   date: string;
-  /** All of the day's sessions added up. */
-  minutes: number;
-  /** The longest sessions, longest first. */
+  /** All of the day's sessions added up: 0 on a rest day, null when hidden
+   * because it would give away the time of a short race or test. */
+  minutes: number | null;
+  /** Races and tests, then the longest sessions. Empty on a rest day. */
   main: { id: string; title: string }[];
   /** Every session not named above, short ones included. */
   moreCount: number;
