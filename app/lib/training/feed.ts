@@ -4,7 +4,6 @@
 
 import "server-only";
 
-import { createHash } from "node:crypto";
 import { FEED_URL_ENV_VAR } from "./config";
 import { localDate } from "./dates";
 import { isKeySession } from "./key-session";
@@ -16,8 +15,8 @@ export class TrainingFeedError extends Error {}
 export type FeedContents = {
   /** Finished workouts only. */
   sessions: TrainingSession[];
-  /** Ids of every event, finished or not. */
-  eventIds: Set<string>;
+  /** Every day with an event, finished or not. */
+  eventDates: Set<string>;
   /** Earliest day the feed covers. */
   firstDate: string;
 };
@@ -80,23 +79,21 @@ export function parseFeed(ics: string): FeedContents {
     throw new TrainingFeedError("the feed did not return a calendar");
   }
   const sessions: TrainingSession[] = [];
-  const eventIds = new Set<string>();
+  const eventDates = new Set<string>();
   let firstDate: string | null = null;
 
   for (const event of parseEvents(ics)) {
-    const uid = event.get("UID")?.value.trim();
     const date = parseDate(event.get("DTSTART"));
-    if (!uid || !date) continue;
+    if (!date) continue;
 
-    const id = createHash("sha256").update(uid).digest("hex").slice(0, 16);
-    eventIds.add(id);
+    eventDates.add(date);
     if (!firstDate || date < firstDate) firstDate = date;
 
     const minutes = parseActualMinutes(unescapeText(event.get("DESCRIPTION")?.value ?? ""));
     if (minutes === null) continue;
     const summary = unescapeText(event.get("SUMMARY")?.value ?? "").trim();
     sessions.push({
-      id,
+      id: `${date}-${sessions.length}`,
       date,
       minutes,
       title: summary.replace(TYPE_PREFIX, "") || "Workout",
@@ -108,7 +105,7 @@ export function parseFeed(ics: string): FeedContents {
   // Nothing at all in 19 days is far more likely a lapsed subscription or a
   // changed format than a real calendar, so report it.
   if (!firstDate) throw new TrainingFeedError("the feed has no readable workouts");
-  return { sessions, eventIds, firstDate };
+  return { sessions, eventDates, firstDate };
 }
 
 export async function fetchFeed(url = process.env[FEED_URL_ENV_VAR]): Promise<FeedContents> {

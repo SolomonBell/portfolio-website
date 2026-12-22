@@ -3,7 +3,8 @@
 // field here on purpose. The title is published exactly as written.
 
 export type TrainingSession = {
-  /** Hash of the calendar event id, used to update a session in place. */
+  /** Unique within its day. Not a lasting identity: the feed gives the same
+   * workout a new id from one day to the next. */
   id: string;
   /** YYYY-MM-DD, the training day. */
   date: string;
