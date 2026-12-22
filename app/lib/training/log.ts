@@ -1,4 +1,4 @@
-import { MIN_NAMED_MINUTES, REST_DAY_CHECK } from "./config";
+import { DAYS_SHOWN, MIN_NAMED_MINUTES, REST_DAY_CHECK } from "./config";
 import { addDays, localDate } from "./dates";
 import type { FeedContents } from "./feed";
 import { isWarmUpOrCoolDown } from "./key-session";
@@ -66,6 +66,13 @@ function summarizeDay(date: string, day: TrainingSession[]): TrainingDay {
     main: named.map((s) => ({ id: s.id, title: s.title })),
     more: ranked.filter((s) => !named.includes(s)).map((s) => s.title),
   };
+}
+
+/** Drops days that are too old to show, by calendar date, so that gaps in the
+ * log don't stretch it further back. */
+export function recentDays(days: TrainingDay[], now: Date): TrainingDay[] {
+  const oldest = addDays(localDate(now), -DAYS_SHOWN);
+  return days.filter((d) => d.date >= oldest);
 }
 
 /** One entry per training day or confirmed rest day, newest first. */

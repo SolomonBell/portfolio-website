@@ -1,8 +1,8 @@
 /** The first training day on the live site. */
 export const TRAINING_LOG_START = "2026-12-21";
 
-/** The strip shows this many of the latest training days; older ones stay stored. */
-export const MAX_DAYS_SHOWN = 30;
+/** Days older than this leave the strip. They stay in the stored log. */
+export const DAYS_SHOWN = 21;
 
 /** Only sessions longer than this are named, so daily stretching and core
  * work stay unnamed (races and tests are always named). They still count toward "+ N more" and the day's total

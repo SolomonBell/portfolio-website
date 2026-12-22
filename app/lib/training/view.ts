@@ -11,9 +11,9 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
-import { FEED_URL_ENV_VAR, MAX_DAYS_SHOWN, TRAINING_TAG } from "./config";
+import { FEED_URL_ENV_VAR, TRAINING_TAG } from "./config";
 import { fetchFeed } from "./feed";
-import { groupByDay, mergeLog } from "./log";
+import { groupByDay, mergeLog, recentDays } from "./log";
 import { SAMPLE_LOG } from "./samples";
 import { readLog } from "./store";
 import type { TrainingDay, TrainingLog } from "./types";
@@ -38,7 +38,7 @@ export async function getTrainingView(): Promise<TrainingView> {
   try {
     if (process.env.VERCEL_ENV === "production") {
       const log = await getCachedLog();
-      return { days: log ? groupByDay(log).slice(0, MAX_DAYS_SHOWN) : [], isSample: false };
+      return { days: log ? recentDays(groupByDay(log), new Date()) : [], isSample: false };
     }
     if (process.env[FEED_URL_ENV_VAR]) {
       return { days: groupByDay(await getFeedLog()), isSample: false };

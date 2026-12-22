@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fetchFeed, parseFeed } from "./feed";
 import { isKeySession } from "./key-session";
-import { groupByDay, mergeLog } from "./log";
+import { groupByDay, mergeLog, recentDays } from "./log";
 import type { TrainingSession } from "./types";
 
 function event(uid: string, date: string, summary: string, description: string) {
@@ -90,6 +90,19 @@ describe("groupByDay", () => {
       session("b", "2026-12-28", { minutes: 24, title: "Static Stretching" }),
     ]);
     expect([day.main.map((m) => m.title), day.more.length]).toEqual([["Static Stretching"], 1]);
+  });
+});
+
+describe("recentDays", () => {
+  it("drops days more than three weeks old, counted in Pacific time", () => {
+    const days = group([
+      session("a", "2027-01-20"),
+      session("b", "2026-12-31"),
+      session("c", "2026-12-30"),
+    ]);
+    // Still January 21 in Pacific time.
+    const now = new Date("2027-01-22T07:00:00Z");
+    expect(recentDays(days, now).map((d) => d.date)).toEqual(["2027-01-20", "2026-12-31"]);
   });
 });
 
