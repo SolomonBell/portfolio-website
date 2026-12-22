@@ -28,7 +28,7 @@ export type TrainingDay = {
   /** All of the day's sessions added up. */
   minutes: number;
   /** The longest sessions, longest first. */
-  main: { id: string; title: string; sport: string }[];
+  main: { id: string; title: string }[];
   /** Sessions beyond those. */
   moreCount: number;
 };

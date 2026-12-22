@@ -44,7 +44,7 @@ export function groupByDay(sessions: TrainingSession[]): TrainingDay[] {
       main: [...day]
         .sort((a, b) => b.minutes - a.minutes)
         .slice(0, TITLES_PER_DAY)
-        .map((s) => ({ id: s.id, title: s.title ?? s.sport, sport: s.sport })),
+        .map((s) => ({ id: s.id, title: s.title ?? s.sport })),
       moreCount: Math.max(day.length - TITLES_PER_DAY, 0),
     }));
 }

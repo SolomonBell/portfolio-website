@@ -55,11 +55,8 @@ export default function TrainingStrip({
               </span>
               <ul className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm leading-snug">
                 {day.main.map((s) => (
-                  <li key={s.id}>
-                    <span className="block text-neutral-200">{s.title}</span>
-                    {!s.title.toLowerCase().includes(s.sport.toLowerCase()) && (
-                      <span className="block text-xs text-neutral-400">{s.sport}</span>
-                    )}
+                  <li key={s.id} className="text-neutral-200">
+                    {s.title}
                   </li>
                 ))}
               </ul>

@@ -27,6 +27,8 @@ const session = (id: string, date: string, extra: Partial<TrainingSession> = {})
 describe("publicTitle", () => {
   it.each([
     ["Lower Body Lift", "Lower Body Lift"],
+    ["Low-Intensity Row", "Low-Intensity Row"],
+    ["Dynamic Stretching & Core Activation", "Dynamic Stretching & Core Activation"],
     ["Rowing: 3x20min steady state", "3 × 20 min steady state"],
     ["3 x 20' @ 1:58 r18", "3 × 20 min"],
     ['8 × 40" sprints', "8 × 40 sec sprints"],
