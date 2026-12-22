@@ -4,16 +4,20 @@ import type { FeedContents } from "./feed";
 import { isWarmUpOrCoolDown } from "./key-session";
 import type { TrainingDay, TrainingLog, TrainingSession } from "./types";
 
-/** Newest first; same-day sessions in a stable order. */
+/** Newest first; same-day sessions keep their order. */
 export function sortSessions(sessions: TrainingSession[]): TrainingSession[] {
-  return [...sessions].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  return [...sessions].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /**
- * Adds the feed's finished workouts to the stored ones. A workout that's
- * already stored is updated. One that has disappeared from the feed is
- * removed only if its day is still well inside the feed's window, meaning it
- * was deleted in TrainingPeaks; older sessions have simply aged out and stay.
+ * Combines the feed with the stored sessions one whole day at a time. The
+ * feed's event ids can't be used to match sessions, because they change
+ * between syncs and matching on them counted a day twice.
+ *
+ * - Recent days: the feed replaces what's stored, so edits and deletions in
+ *   TrainingPeaks carry over.
+ * - Older days: what's stored stays, because the feed may have dropped part of
+ *   the day already.
  *
  * Empty days are recorded as rest days here, rather than worked out from gaps
  * when the page is drawn, so that days missed during an outage are left out
@@ -25,15 +29,24 @@ export function mergeLog(
   startDate: string,
   now: Date
 ): TrainingLog {
-  const byId = new Map(
-    (stored?.sessions ?? [])
-      .filter((s) => s.date <= feed.firstDate || feed.eventIds.has(s.id))
-      .map((s) => [s.id, s])
-  );
-  for (const session of feed.sessions) byId.set(session.id, session);
-  const sessions = sortSessions([...byId.values()].filter((s) => s.date >= startDate));
-
   const today = localDate(now);
+  const firstRecentDay = addDays(today, -REST_DAY_CHECK.from);
+  const inFeed = new Set(feed.sessions.map((s) => s.date));
+
+  const kept = (stored?.sessions ?? []).filter(({ date }) => {
+    if (date < firstRecentDay) return true;
+    if (inFeed.has(date)) return false;
+    // Nothing finished in the feed. Only a day the feed covers but lists no
+    // events for was really deleted; anything else could be a feed problem.
+    return feed.eventDates.has(date) || date <= feed.firstDate;
+  });
+  const keptDates = new Set(kept.map((s) => s.date));
+  const sessions = sortSessions(
+    [...kept, ...feed.sessions.filter((s) => !keptDates.has(s.date))].filter(
+      (s) => s.date >= startDate
+    )
+  );
+
   const trained = new Set(sessions.map((s) => s.date));
   const restDays = new Set(stored?.restDays ?? []);
   for (let ago = REST_DAY_CHECK.from; ago >= REST_DAY_CHECK.to; ago--) {

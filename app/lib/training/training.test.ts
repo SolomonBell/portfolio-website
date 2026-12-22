@@ -95,7 +95,7 @@ describe("groupByDay", () => {
 
 describe("parseFeed", () => {
   it("keeps finished workouts only, with nothing but the public fields", () => {
-    const { sessions, eventIds, firstDate } = parseFeed(
+    const { sessions, eventDates, firstDate } = parseFeed(
       calendar(
         event("a", "20261221", "2k Erg Test\\, Fall",
           "Coach: hold 1:45\\, 310w\\nPlanned Time: 1:30\\nActual Time: 1:2\r\n 4\\nActual Distance: 17.91 km"),
@@ -103,9 +103,9 @@ describe("parseFeed", () => {
       )
     );
     expect(sessions).toEqual([
-      { id: expect.stringMatching(/^[0-9a-f]{16}$/), date: "2026-12-21", minutes: 84, title: "2k Erg Test, Fall", isKey: true },
+      { id: "2026-12-21-0", date: "2026-12-21", minutes: 84, title: "2k Erg Test, Fall", isKey: true },
     ]);
-    expect(eventIds.size).toBe(2);
+    expect(eventDates.size).toBe(2);
     expect(firstDate).toBe("2026-12-21");
   });
 
@@ -141,22 +141,45 @@ describe("mergeLog", () => {
   const now = new Date("2027-01-05T10:00:00Z");
   const feed = {
     sessions: [session("new", "2027-01-04"), session("edited", "2027-01-03", { minutes: 75 })],
-    eventIds: new Set(["new", "edited", "unmarked"]),
+    eventDates: new Set(["2027-01-04", "2027-01-03", "2027-01-01"]),
     firstDate: "2026-12-31",
   };
 
-  it("adds, updates, keeps aged-out sessions and drops deleted ones", () => {
-    const stored = [
-      session("edited", "2027-01-03"),
+  const merge = (stored: TrainingSession[]) =>
+    mergeLog({ sessions: stored, restDays: [] }, feed, "2026-12-28", now);
+
+  it("doesn't count a day twice when the feed's ids change", () => {
+    const first = merge([]);
+    const renamed = { ...feed, sessions: feed.sessions.map((s) => ({ ...s, id: `${s.id}-x` })) };
+    const second = mergeLog(first, renamed, "2026-12-28", now);
+    expect(second.sessions.map((s) => s.minutes)).toEqual([60, 75]);
+  });
+
+  it("repairs a recent day that was stored twice, even at the start of the feed", () => {
+    const log = mergeLog(
+      { sessions: [session("a", "2027-01-03"), session("b", "2027-01-03")], restDays: [] },
+      { ...feed, firstDate: "2027-01-03" }, "2026-12-28", now
+    );
+    expect(log.sessions.map((s) => s.id)).toEqual(["new", "edited"]);
+  });
+
+  it("updates recent days, keeps older ones and drops deleted ones", () => {
+    const log = merge([
+      session("before edit", "2027-01-03"),
       session("deleted", "2027-01-02"),
       session("unmarked", "2027-01-01"),
-      session("edge", "2026-12-31"),
       session("old", "2026-12-28"),
-    ];
-    const log = mergeLog({ sessions: stored, restDays: [] }, feed, "2026-12-28", now);
-    expect(log.sessions.map((s) => s.id)).toEqual(["new", "edited", "unmarked", "edge", "old"]);
-    expect(log.sessions[1].minutes).toBe(75);
+    ]);
+    expect(log.sessions.map((s) => s.id)).toEqual(["new", "edited", "unmarked", "old"]);
     expect(log.syncedAt).toBe("2027-01-05T10:00:00.000Z");
+  });
+
+  it("keeps a stored older day whole when the feed has only part of it", () => {
+    const log = mergeLog(
+      { sessions: [session("a", "2026-12-31"), session("b", "2026-12-31")], restDays: [] },
+      { ...feed, sessions: [session("part", "2026-12-31")] }, "2026-12-28", now
+    );
+    expect(log.sessions.map((s) => s.id)).toEqual(["a", "b"]);
   });
 
   it("records settled empty days as rest, keeps earlier ones, and undoes one that fills in", () => {
