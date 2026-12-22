@@ -58,7 +58,6 @@ const projects: Project[] = [
         label: "GitHub",
         href: "https://github.com/SolomonBell/truck-script",
       },
-      // TODO: add Video Walkthrough URL when available
       {
         label: "Video Walkthrough",
         href: "https://youtu.be/dwMCak1l98M",
@@ -167,6 +166,7 @@ const projects: Project[] = [
     image: "/images/flashcards-preview.jpg",
     imageFit: "contain",
     collaboration: "collaborative",
+    collaborationHref: "https://www.downtownschoolseattle.org/",
   },
 ];
 
@@ -184,12 +184,6 @@ export default function Projects() {
         {projects.map((project) => (
           <ProjectFlipCard key={project.title} project={project} />
         ))}
-
-        <div className="h-72 w-105 shrink-0 rounded-2xl border border-dashed border-white/15 p-5 flex items-center justify-center">
-          <h3 className="font-medium text-neutral-400">
-            More Projects Coming Soon
-          </h3>
-        </div>
       </div>
     </section>
   );

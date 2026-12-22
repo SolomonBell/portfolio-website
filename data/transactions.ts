@@ -1,17 +1,18 @@
-// The real, version-controlled transaction ledger for the personal
-// investment portfolio shown on the "Investing" section of the site.
+// Fallback ledger for the Investing section, used only when the private
+// PORTFOLIO_LEDGER_JSON environment variable is unset or empty (see
+// app/lib/ledger-source.ts); the site then shows its placeholder data.
 //
-// This file is intentionally EMPTY of transactions: the portfolio has
-// not been created yet. Do not add placeholder/example transactions
-// here — anything in this array is treated by the engine as real
-// portfolio history. Examples of the expected shape live in the comment
-// block below instead.
+// The repository is public, so this file stays EMPTY: the real ledger
+// lives only in PORTFOLIO_LEDGER_JSON. Do not add placeholder/example
+// transactions here — anything in this array is treated by the engine
+// as real portfolio history. Examples of the expected shape live in the
+// comment block below instead.
 //
 // See app/lib/portfolio/types.ts for the full `Transaction` type and
 // app/lib/portfolio/ledger.ts for validation rules. In short:
 //
 //   - The ledger must begin with a DEPOSIT — that date is portfolio
-//     inception (see the approved architecture report).
+//     inception.
 //   - BUY/SELL are internal reallocations (cash <-> shares), never
 //     external cash flows.
 //   - DEPOSIT/WITHDRAWAL are the only external cash flows.

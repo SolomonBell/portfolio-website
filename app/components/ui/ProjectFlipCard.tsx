@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 
 export type ProjectLink = {
   label: string;
-  href?: string;
+  href: string;
 };
 
 export type Project = {
@@ -12,7 +12,6 @@ export type Project = {
   description: string;
   skills: string[];
   links: ProjectLink[];
-  status?: string;
   subtitle?: string;
   image?: string;
   imageFit?: "cover" | "contain";
@@ -119,11 +118,6 @@ export default function ProjectFlipCard({ project }: { project: Project }) {
           <div className={CARD_OVERLAY} />
 
           <div className="relative h-full">
-            {project.status && (
-              <span className="absolute top-3 right-3 text-xs text-neutral-200 border border-white/20 bg-black/40 px-2 py-1 rounded-full">
-                {project.status}
-              </span>
-            )}
             <div className="flex items-center h-full px-5">
               <div>
                 <h3
@@ -152,7 +146,7 @@ export default function ProjectFlipCard({ project }: { project: Project }) {
             {project.collaboration && (
               project.collaboration === "collaborative" ? (
                 <a
-                  href={project.collaborationHref ?? "https://www.downtownschoolseattle.org/"}
+                  href={project.collaborationHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
@@ -187,24 +181,18 @@ export default function ProjectFlipCard({ project }: { project: Project }) {
 
           {project.links.length > 0 && (
             <div className="mt-3 flex justify-center gap-6 text-sm">
-              {project.links.map((link) =>
-                link.href ? (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-white hover:text-neutral-300 underline underline-offset-4 decoration-white/30 hover:decoration-white/60 transition"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {link.label}
-                  </a>
-                ) : (
-                  <span key={link.label} className="text-neutral-400 cursor-default">
-                    {link.label}
-                  </span>
-                )
-              )}
+              {project.links.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-white hover:text-neutral-300 underline underline-offset-4 decoration-white/30 hover:decoration-white/60 transition"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {link.label}
+                </a>
+              ))}
             </div>
           )}
         </div>

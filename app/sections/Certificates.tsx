@@ -14,7 +14,6 @@ const certificates: Certificate[] = [
       "Bonds",
       "Equity Capital Markets",
     ],
-    backClassName: "bg-neutral-900",
   },
   {
     id: "python",
@@ -32,7 +31,6 @@ const certificates: Certificate[] = [
       "XML",
       "Data Analysis",
     ],
-    backClassName: "bg-neutral-900",
   },
   {
     id: "java",
@@ -46,7 +44,6 @@ const certificates: Certificate[] = [
       "Data Structures",
       "Algorithm Analysis",
     ],
-    backClassName: "bg-neutral-900",
   },
 ];
 

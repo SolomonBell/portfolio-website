@@ -1,9 +1,7 @@
 export const SITE = {
   name: "Solomon Bell",
-  major: "Computer Science Engineering & Mathematical Economics Student",
-  location: "Seattle, Washington",
+  major: "Computer Science and Engineering & Mathematical Economics Student",
   school: "Bucknell University",
-  email: "solomon@satchsol.com",
 };
 
 export const LINKS = {

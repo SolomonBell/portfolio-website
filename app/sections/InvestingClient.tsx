@@ -43,7 +43,7 @@ export default function InvestingClient({ view }: { view: InvestingView }) {
   if (view.mode === "unavailable") {
     return (
       <InvestingSection title={LIVE_TITLE}>
-        <div className="mt-10 rounded-2xl border border-white/10 bg-white/3 p-5 sm:p-6">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-white/3 p-5 sm:p-6">
           <p className="py-10 text-center text-sm text-neutral-500">
             Portfolio data is temporarily unavailable. Please check back later.
           </p>
@@ -57,7 +57,7 @@ export default function InvestingClient({ view }: { view: InvestingView }) {
     const { asOfDate, holdings } = view.snapshot;
     return (
       <InvestingSection title={LIVE_TITLE}>
-        <div className="mt-10 rounded-2xl border border-white/10 bg-white/3 p-5 sm:p-6">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-white/3 p-5 sm:p-6">
           <p className="pt-8 text-center text-lg font-medium text-white">
             Tracking starts {formatAsOfDate(asOfDate)}
           </p>
@@ -124,7 +124,7 @@ function PortfolioPanel({ snapshot, live }: { snapshot: PortfolioSnapshot; live:
 
   return (
     <>
-      <div className="mt-10 rounded-2xl border border-white/10 bg-white/3 p-5 sm:p-6">
+      <div className="mt-8 rounded-2xl border border-white/10 bg-white/3 p-5 sm:p-6">
         {!live && (
           <h3 className="mb-4 text-center text-lg font-medium text-white">
             Draft Placeholder Portfolio
@@ -213,9 +213,9 @@ function PortfolioPanel({ snapshot, live }: { snapshot: PortfolioSnapshot; live:
   );
 }
 
-/** The real-portfolio description (previously commented out in
- * Investing.tsx with "Restore Winter Break 2026"); shown only once real
- * data is live. */
+/** The description under the live, awaiting-prices and unavailable views
+ * (not the placeholder): the hypothetical or real first paragraph, then
+ * the shared investment-approach paragraph. */
 function PortfolioDescription() {
   const linkClass =
     "text-white underline underline-offset-4 decoration-white/30 hover:decoration-white/70 transition";

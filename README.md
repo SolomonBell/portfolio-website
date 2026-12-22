@@ -30,7 +30,7 @@ The site is deployed on Vercel with the custom domain managed through Cloudflare
 - **Personal Investment Portfolio showcase** — an interactive performance chart, benchmark comparison, and holdings display; see [below](#investing--portfolio-section) for full detail
 - **Responsive, mobile-first layout** — consistent experience across phones, tablets, and desktops
 - **Single-page navigation** — anchor-linked sections (About, Projects, Investing, Certificates, Athletics, Contact) with a sticky navbar
-- **Resume download** — direct link to a hosted resume from the navbar
+- **Resume link** — direct link to a hosted resume from the Contact section
 - **Google Analytics** — page-view tracking injected conditionally via environment variable, with no client-side bundle cost when the ID is absent
 - **Vercel deployment** — zero-config CI/CD on every push to `main`
 
@@ -43,29 +43,27 @@ app/
 ├── globals.css                 # Tailwind base styles
 │
 ├── components/
-│   ├── Navbar.tsx               # Sticky nav with anchor links and resume CTA
-│   ├── Section.tsx               # Reusable section wrapper (padding, border, max-width)
+│   ├── Navbar.tsx               # Sticky nav with anchor links
 │   └── ui/
-│       ├── FlipCard.tsx              # Generic flip-card primitive
 │       ├── ProjectFlipCard.tsx       # Project variant — image front, skills + links back
 │       ├── CertFlipCard.tsx          # Certificate variant — image front, skills back
 │       ├── PerformanceChart.tsx      # Recharts line chart + hover tooltip for Investing
 │       ├── TrainingStrip.tsx         # Sideways-scrolling training log for Athletics
+│       ├── MoreSessions.tsx          # "+ N more" session popup on a training day card
 │       └── HoldingsList.tsx          # Holdings grouped into expandable sector bars for Investing
 │
 ├── sections/
-│   ├── Hero.tsx                 # Name, tagline, CTA links
-│   ├── About.tsx                 # Background, school, location
+│   ├── Hero.tsx                 # Name, degree, school
+│   ├── About.tsx                 # Photo and short introduction
 │   ├── Projects.tsx              # Horizontal scroll of ProjectFlipCards
 │   ├── Investing.tsx             # Investing section — server component (loads the snapshot)
 │   ├── InvestingClient.tsx       # Investing section — interactive client UI (chart, ranges, holdings)
 │   ├── Certificates.tsx          # Horizontal scroll of CertFlipCards
 │   ├── Athletics.tsx             # Rowing background and training
-│   └── Contact.tsx               # Email, LinkedIn, GitHub links
+│   └── Contact.tsx               # Email, LinkedIn, GitHub, Resume links
 │
 ├── lib/
 │   ├── constants.ts              # Centralised site metadata, nav links, external URLs
-│   ├── utils.ts                  # Shared utility helpers
 │   ├── investing.ts              # Client-safe PortfolioSnapshot contract, range math + placeholder data
 │   ├── investing-view.ts         # Server-only: placeholder / live / unavailable decision
 │   ├── build-portfolio-snapshot.ts  # Server-only: orchestrates the real-data pipeline
@@ -135,8 +133,9 @@ TRAININGPEAKS_FEED_URL=
 | `RAPIDAPI_KEY` | Fetching daily prices once the real portfolio is live | Server only |
 | `PORTFOLIO_LEDGER_JSON` | The real, private transaction ledger. Unset or empty means the site shows placeholder data | Server only |
 | `CRON_SECRET` | Authorizing the daily refresh cron (Vercel sends it as `Authorization: Bearer …`) | Server only |
+| `TRAININGPEAKS_FEED_URL` | The private TrainingPeaks calendar feed for the Athletics training log | Server only |
 
-In Vercel, set the three server-only variables for the **Production** environment (Project → Settings → Environment Variables). They are available both at build time and when the page regenerates.
+In Vercel, set the four server-only variables for the **Production** environment (Project → Settings → Environment Variables). They are available both at build time and when the page regenerates.
 
 ### `NEXT_PUBLIC_GA_ID`
 
@@ -144,7 +143,7 @@ Client-visible Google Analytics measurement ID (e.g. `G-XXXXXXXXXX`). The `NEXT_
 
 ### `RAPIDAPI_KEY`
 
-Server-only credential for the APIStocks market-data API (accessed via RapidAPI). Required only for real-data work — the Investing section's current placeholder mode doesn't need it at all, and the site runs fine without it set.
+Server-only credential for the APIStocks market-data API (accessed via RapidAPI). Required only when `PORTFOLIO_LEDGER_JSON` holds a ledger — the placeholder mode doesn't need it at all, and the site runs fine without it set.
 
 **Security rules for this key:**
 
@@ -189,7 +188,7 @@ The private TrainingPeaks calendar link (Settings > Account > Calendar), server 
 
 ## Testing
 
-The project uses [Vitest](https://vitest.dev/) for the financial engine and market-data adapter. As of this writing, the suite is **145/145 tests passing**, lint is clean, and type-checking is clean — but treat those exact numbers as a snapshot, not a permanent guarantee; run the commands yourself for the current state.
+The project uses [Vitest](https://vitest.dev/) for the financial engine and market-data adapter. As of this writing, the suite is **178/178 tests passing**, lint is clean, and type-checking is clean — but treat those exact numbers as a snapshot, not a permanent guarantee; run the commands yourself for the current state.
 
 ```bash
 npm run test        # run once
@@ -237,7 +236,7 @@ The ledger uses a notional $100,000 that never reaches the page. Record a `SPLIT
 
 | State | When | What visitors see |
 |---|---|---|
-| Placeholder | The ledger has no `DEPOSIT` (`PORTFOLIO_LEDGER_JSON` unset or empty — the current state) | Deterministic mock data (`mockPortfolio`), "Placeholder" labels, and a disclaimer saying the holdings, performance **and** benchmark lines are simulated |
+| Placeholder | The ledger has no `DEPOSIT` (`PORTFOLIO_LEDGER_JSON` unset or empty) | Deterministic mock data (`mockPortfolio`), "Placeholder" labels, and a disclaimer saying the holdings, performance **and** benchmark lines are simulated |
 | Awaiting prices | The portfolio has started (`PORTFOLIO_START = "open"`), but the feed hasn't published the first day's prices yet, for up to 4 days after the start | "Tracking starts {date}", the starting holdings and allocations with "—" for returns, and (for a real portfolio) the disclaimer. The build checks SPY first, so an empty feed costs 1 request instead of 68, and the page is rebuilt at most hourly until the prices arrive. Past the 4 days, missing first-day prices are an error |
 | Live | The snapshot builds | Real percentages and benchmarks labelled "S&P 500 (SPY)" and "Nasdaq-100 (QQQ)". A real portfolio adds a "vs. S&P 500" line and a caption ("Data through …" date, "Price returns, excluding dividends. Updated the morning after each trading day.", market data source, disclaimer); the hypothetical portfolio has no caption and instead ends its first description paragraph with a note on dividends, the start prices, the data source and "Not investment advice." |
 | Last good | A daily rebuild fails (API error, bad ledger) | The previously generated page, unchanged — Next.js ISR keeps serving it and retries on a later request |
@@ -292,7 +291,7 @@ The **private** `PORTFOLIO_LEDGER_JSON` environment variable is the authoritativ
 | `DIVIDEND` | Cash credited from a held security — investment return, not a deposit |
 | `SPLIT` | A prospective share-count adjustment for a ticker (see [Split handling](#split-handling)) |
 
-`DEPOSIT` and `WITHDRAWAL` are the only *external* cash flows — `BUY`/`SELL` are internal reallocations and `DIVIDEND` is investment return, which matters directly for the return methodology below. The ledger currently contains **no transactions**. The first real transaction must be a `DEPOSIT`, of whatever amount is actually deposited — nothing about the amount is hard-coded anywhere in the engine.
+`DEPOSIT` and `WITHDRAWAL` are the only *external* cash flows — `BUY`/`SELL` are internal reallocations and `DIVIDEND` is investment return, which matters directly for the return methodology below. The first transaction must be a `DEPOSIT`, of whatever amount is actually deposited — nothing about the amount is hard-coded anywhere in the engine.
 
 ### Portfolio engine (`app/lib/portfolio/`)
 
@@ -302,7 +301,7 @@ A provider-independent financial engine — it has no knowledge of APIStocks or 
 - **Daily valuation** (`valuation.ts`) — walks the ledger day by day, computing `cash + market value of open positions` for each date. Supports a `"raw"` vs. `"split-adjusted"` price convention (see below).
 - **Time-weighted return** (`twr.ts`) — the account's true daily-linked TWR, and a second "price-return" variant used for the public comparison (see [TWR methodology](#twr-methodology)).
 - **Benchmark calculation** (`benchmark.ts`) — rebases a benchmark price series to a cumulative % return from its first point.
-- **Range rebasing** (`range.ts`) — slices a full-history series to a selected timeframe and rebases it to 0% at the range's base close: the last close *before* the window (e.g. the prior year's final close for YTD; five trading days back for 5D), clamped so it never generates performance before portfolio inception. Month and year subtraction clamps to the end of the target month (Mar 31 − 1M = Feb 28).
+- **Range rebasing** (`getPerformanceForRange` in `app/lib/investing.ts`, shared with the client chart) — slices a full-history series to a selected timeframe and rebases it to 0% at the range's base close: the last close *before* the window (e.g. the prior year's final close for YTD; five trading days back for 5D), clamped so it never generates performance before portfolio inception. Month and year subtraction clamps to the end of the target month (Mar 31 − 1M = Feb 28).
 - **Trading calendar** (`calendar.ts`) — a transaction dated on a weekend, holiday, or price-data gap takes effect on the next trading date; each ticker only needs prices on the dates it is actually held.
 - **Holdings snapshot** (`holdings.ts`) — computes the percentage-only public holdings view (ticker, name, allocation %, return %) from the latest valuation — never share counts or dollar values.
 - **Performance assembly** (`assemble.ts`) — zips a portfolio return series and two benchmark return series into the exact `PerformancePoint[]` shape the existing chart component already consumes.
@@ -362,7 +361,7 @@ With real data live, the as-of date (shown publicly as `Data through ...` for a 
 
 `app/lib/build-portfolio-snapshot.ts` orchestrates the full pipeline into `buildPortfolioSnapshot()`:
 
-1. Reads the transaction ledger (`data/transactions.ts` by default; injectable for tests).
+1. Reads the transaction ledger (`PORTFOLIO_LEDGER_JSON`, falling back to the empty `data/transactions.ts`; injectable for tests).
 2. Determines portfolio inception from the first `DEPOSIT`.
 3. Determines every ticker the ledger trades, and the window each one is needed for (first trade → last trade, or → today if still held).
 4. Fetches daily price history for each holding over its own window, plus SPY and QQQ, in parallel.
@@ -374,7 +373,7 @@ With real data live, the as-of date (shown publicly as `Data through ...` for a 
 10. Assembles everything into the existing `PortfolioSnapshot` frontend contract.
 11. Sets `asOfDate` to the latest calendar date found in step 5.
 
-**Empty-ledger behavior:** if there's no `DEPOSIT` in the ledger — the current real state — `buildPortfolioSnapshot()` returns `{ status: "not-started" }` immediately, **before making any market-data request at all**. This is a typed, expected result, not a thrown error — it's deliberately kept distinct from genuine failures (a bad provider response, a missing price), which do throw and propagate rather than being silently absorbed.
+**Empty-ledger behavior:** if there's no `DEPOSIT` in the ledger, `buildPortfolioSnapshot()` returns `{ status: "not-started" }` immediately, **before making any market-data request at all**. This is a typed, expected result, not a thrown error — it's deliberately kept distinct from genuine failures (a bad provider response, a missing price), which do throw and propagate rather than being silently absorbed.
 
 ## Placeholder → Real Portfolio Transition
 

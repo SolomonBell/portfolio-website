@@ -329,9 +329,8 @@ export function subtractMonthsClamped(date: Date, months: number): Date {
  * "5D" here is only a calendar approximation (asOf minus 5 days); the
  * range math itself counts five trading days (see `rangeBaseIndex`).
  *
- * Exported so the main chart, the per-holding returns and the
- * server-side engine (app/lib/portfolio/range.ts) all share exactly one
- * definition of what each range means as a calendar window.
+ * Exported so the main chart and the per-holding returns share exactly
+ * one definition of what each range means as a calendar window.
  */
 export function rangeStartDate(range: RangeKey, asOfISO: string): Date {
   const asOf = new Date(`${isoDay(asOfISO)}T00:00:00Z`);
@@ -419,13 +418,7 @@ function rebaseCumulativeValue(value: number, baseValue: number): number {
   return ((1 + value / 100) / (1 + baseValue / 100) - 1) * 100;
 }
 
-/**
- * Exported so the server-side portfolio engine (app/lib/portfolio/range.ts)
- * can reuse this exact compounding-rebase math for real data instead of
- * reimplementing it — see the approved architecture report ("preserve the
- * existing range/rebase architecture wherever mathematically appropriate").
- * Behavior/signature unchanged; this is purely an added export.
- */
+/** Rebases all three series of a slice to 0% at its first point. */
 export function rebaseSeries(slice: PerformancePoint[]): PerformancePoint[] {
   if (slice.length === 0) return [];
 

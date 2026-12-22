@@ -41,10 +41,10 @@ export default function TrainingStrip({
   );
 
   // No log to show: the photo still belongs to the section.
-  if (days.length === 0) return <div className="mt-6 flex justify-center">{photo}</div>;
+  if (days.length === 0) return <div className="mt-8 flex justify-center">{photo}</div>;
 
   return (
-    <div className="mt-6">
+    <div className="mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="font-medium text-white">Training Log</h3>
         {isSample && (

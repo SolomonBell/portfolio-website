@@ -8,8 +8,6 @@ export type Certificate = {
   subtitle: string;
   image: string;
   skills: string[];
-  backClassName: string;
-  lightBack?: boolean;
 };
 
 const CARD_OVERLAY = "absolute inset-0 bg-black/40";
@@ -60,21 +58,17 @@ export default function CertFlipCard({ cert }: { cert: Certificate }) {
         </div>
       ) : (
         /* Back */
-        <div className={`absolute inset-0 ${cert.backClassName} p-5 flex flex-col`}>
+        <div className="absolute inset-0 bg-neutral-900 p-5 flex flex-col">
           <div className="flex h-full items-center">
             <div className="flex flex-col gap-3">
-              <h3 className={`text-sm font-medium ${cert.lightBack ? "text-black/60" : "text-white/60"}`}>
+              <h3 className="text-sm font-medium text-white/60">
                 {cert.title.replace("\n", " ")}
               </h3>
               <div className="flex flex-wrap gap-2">
                 {cert.skills.map((skill) => (
                   <span
                     key={skill}
-                    className={`text-xs px-2.5 py-1 rounded-full border ${
-                      cert.lightBack
-                        ? "border-black/15 bg-black/10 text-neutral-900"
-                        : "border-white/15 bg-white/10 text-neutral-200"
-                    }`}
+                    className="text-xs px-2.5 py-1 rounded-full border border-white/15 bg-white/10 text-neutral-200"
                   >
                     {skill}
                   </span>

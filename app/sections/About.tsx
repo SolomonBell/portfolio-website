@@ -10,7 +10,7 @@ export default function About() {
         About
       </h2>
 
-      <div className="mt-6 grid gap-10 md:grid-cols-[180px_1fr] md:items-center">
+      <div className="mt-8 grid gap-10 md:grid-cols-[180px_1fr] md:items-center">
         <div className="relative h-44 w-44 overflow-hidden rounded-2xl border border-white/10 mx-auto md:mx-0">
           <Image
             src="/images/headshot.jpg"
