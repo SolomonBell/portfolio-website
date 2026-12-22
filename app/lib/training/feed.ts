@@ -54,6 +54,11 @@ function parseEvents(ics: string): Map<string, Property>[] {
   return events;
 }
 
+/** The feed puts the workout type in front of the athlete's own title, as in
+ * "Rowing: Low-Intensity Row". Only TrainingPeaks' own types are removed. */
+const TYPE_PREFIX =
+  /^(swim|bike|run|brick|cross-?\s?train(ing)?|x-?train|race|day ?off|mtb|mtn ?bike|mountain ?bike|strength|custom|xc-?\s?ski|rowing|walk|other|workout|note):\s+(?=\S)/i;
+
 function parseDate(start: Property | undefined): string | null {
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(start?.value.trim() ?? "");
   if (!m) return null;
@@ -89,13 +94,14 @@ export function parseFeed(ics: string): FeedContents {
 
     const minutes = parseActualMinutes(unescapeText(event.get("DESCRIPTION")?.value ?? ""));
     if (minutes === null) continue;
-    const title = unescapeText(event.get("SUMMARY")?.value ?? "").trim() || "Workout";
+    const summary = unescapeText(event.get("SUMMARY")?.value ?? "").trim();
     sessions.push({
       id,
       date,
       minutes,
-      title,
-      isKey: isKeySession(title),
+      title: summary.replace(TYPE_PREFIX, "") || "Workout",
+      // Checked with the type still on, since "Race" is one of the types.
+      isKey: isKeySession(summary),
     });
   }
 

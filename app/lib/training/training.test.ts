@@ -109,6 +109,17 @@ describe("parseFeed", () => {
     expect(firstDate).toBe("2026-12-21");
   });
 
+  it.each([
+    ["Rowing: Low-Intensity Row", "Low-Intensity Row", false],
+    ["Strength: Strength Training", "Strength Training", false],
+    ["Race: Fall Classic", "Fall Classic", true],
+    ["Part 2: Long Row", "Part 2: Long Row", false],
+    ["Low-Intensity Row", "Low-Intensity Row", false],
+  ])("shows the athlete's own title: %s", (summary, title, isKey) => {
+    const { sessions } = parseFeed(calendar(event("a", "20261221", summary, "Actual Time: 1:00")));
+    expect(sessions[0]).toMatchObject({ title, isKey });
+  });
+
   it("rejects a page that isn't a calendar, and an empty calendar", () => {
     expect(() => parseFeed("<html>Sign in</html>")).toThrow("did not return a calendar");
     expect(() => parseFeed(calendar())).toThrow("no readable workouts");
