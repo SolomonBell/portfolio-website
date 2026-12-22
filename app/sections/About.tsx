@@ -6,7 +6,11 @@ export default function About() {
       id="about"
       className="mx-auto max-w-5xl px-6 py-16 border-t border-white/10"
     >
-      <div className="grid gap-10 md:grid-cols-[180px_1fr]">
+      <h2 className="text-2xl font-semibold tracking-tight text-center">
+        About
+      </h2>
+
+      <div className="mt-6 grid gap-10 md:grid-cols-[180px_1fr] md:items-center">
         <div className="relative h-44 w-44 overflow-hidden rounded-2xl border border-white/10 mx-auto md:mx-0">
           <Image
             src="/images/headshot.jpg"
@@ -18,14 +22,9 @@ export default function About() {
         </div>
 
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-center">
-            About
-          </h2>
-
-          <div className="mt-4 max-w-3xl space-y-4 text-neutral-300 leading-relaxed">
+          <div className="space-y-4 text-neutral-300 leading-relaxed">
             <p className="indent-8">
-              I am a Computer Science and Engineering and Mathematical Economics student focused on
-              building software systems that model, analyze, and solve complex real-world problems
+              I build software systems that model, analyze, and solve complex real-world problems
               using mathematics, data, and computation.
             </p>
 
