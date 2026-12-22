@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { TrainingDay } from "../../lib/training/types";
+import MoreSessions from "./MoreSessions";
 
 function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60);
@@ -86,9 +87,7 @@ export default function TrainingStrip({
                     </ul>
                   </>
                 )}
-                {day.moreCount > 0 && (
-                  <span className="mt-2 text-xs text-neutral-400">+ {day.moreCount} more</span>
-                )}
+                {day.more.length > 0 && <MoreSessions titles={day.more} />}
               </li>
             ))}
           </ul>
