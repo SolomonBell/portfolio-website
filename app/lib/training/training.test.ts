@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { describeSport, describeWorkout } from "./describe";
+import { describeSport, publicTitle } from "./describe";
 import { fetchFeed, parseFeed } from "./feed";
-import { mergeLog } from "./log";
+import { groupByDay, mergeLog } from "./log";
 import type { TrainingSession } from "./types";
 
 function event(uid: string, date: string, summary: string, description: string) {
@@ -21,24 +21,53 @@ const calendar = (...events: string[]) =>
   ["BEGIN:VCALENDAR", ...events, "END:VCALENDAR"].join("\r\n");
 
 const session = (id: string, date: string, extra: Partial<TrainingSession> = {}) => ({
-  id, date, sport: "Erg", minutes: 60, workout: null, ...extra,
+  id, date, sport: "Erg", minutes: 60, title: null, ...extra,
 });
 
-describe("describeWorkout", () => {
+describe("publicTitle", () => {
   it.each([
-    ["3x20min steady", "3 × 20 min · Steady state"],
+    ["Lower Body Lift", "Lower Body Lift"],
+    ["Rowing: 3x20min steady state", "3 × 20 min steady state"],
     ["3 x 20' @ 1:58 r18", "3 × 20 min"],
-    ['8 × 40" sprints', "8 × 40 sec · Sprints"],
+    ['8 × 40" sprints', "8 × 40 sec sprints"],
     ["90' UT2 @ 2:05 200w", "UT2"],
+    ["Steady state 60min 2:05 split r18", "Steady state"],
     ["4x2k @ 1:45", "Intervals"],
+    ["4x2k threshold 1:45", "Threshold"],
     ["8x500m/2:00r 1:32", "Intervals"],
     ["3x20m", "Intervals"],
     ["4x1'45", "Intervals"],
+    ["Long row 18 km", "Long row"],
+    ["Hold 310 watts", "Hold"],
+    ["Hold 310W, 1:45.2", "Hold"],
+    ["AT pieces (1:42-1:44)", "Pieces"],
     ["10k 36:12", null],
     ["2k test 6:05.3", null],
-    ["Weigh-in 82.4kg, knee sore", null],
+    ["Half marathon erg", null],
+    ["Weigh-in 82.4kg", null],
+    ["", null],
   ])("%s -> %s", (title, expected) => {
-    expect(describeWorkout(title)).toBe(expected);
+    expect(publicTitle(title)).toBe(expected);
+  });
+
+  it("shortens very long titles", () => {
+    expect(publicTitle("steady ".repeat(30))!.length).toBeLessThan(50);
+  });
+});
+
+describe("groupByDay", () => {
+  it("adds up each day and names its two longest sessions", () => {
+    const days = groupByDay([
+      session("a", "2026-12-28", { minutes: 20, title: "Core" }),
+      session("b", "2026-12-28", { minutes: 90, title: "Steady state" }),
+      session("c", "2026-12-28", { minutes: 45 }),
+      session("d", "2026-12-30", { minutes: 60, title: "UT2" }),
+    ]);
+    expect(days.map((d) => [d.date, d.minutes, d.moreCount])).toEqual([
+      ["2026-12-30", 60, 0],
+      ["2026-12-28", 155, 1],
+    ]);
+    expect(days[1].main.map((m) => m.title)).toEqual(["Steady state", "Erg"]);
   });
 });
 
@@ -65,7 +94,7 @@ describe("parseFeed", () => {
       )
     );
     expect(sessions).toEqual([
-      { id: expect.stringMatching(/^[0-9a-f]{16}$/), date: "2026-12-21", sport: "Rowing", minutes: 84, workout: "Intervals" },
+      { id: expect.stringMatching(/^[0-9a-f]{16}$/), date: "2026-12-21", sport: "Rowing", minutes: 84, title: "Intervals" },
     ]);
     expect(eventIds.size).toBe(2);
     expect(firstDate).toBe("2026-12-21");

@@ -1,4 +1,4 @@
-import type { TrainingSession } from "../../lib/training/types";
+import type { TrainingDay } from "../../lib/training/types";
 
 function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60);
@@ -16,15 +16,16 @@ function formatDate(date: string): string {
   });
 }
 
-/** Sideways-scrolling training log, newest session first. */
+/** Sideways-scrolling training log, newest day first: the day's total time
+ * and its longest sessions. */
 export default function TrainingStrip({
-  sessions,
+  days,
   isSample,
 }: {
-  sessions: TrainingSession[];
+  days: TrainingDay[];
   isSample: boolean;
 }) {
-  if (sessions.length === 0) return null;
+  if (days.length === 0) return null;
 
   return (
     <div className="mt-12">
@@ -41,19 +42,30 @@ export default function TrainingStrip({
         className="mt-4 overflow-x-auto rounded-2xl pb-3 outline-none focus-visible:ring-1 focus-visible:ring-white/30 [scrollbar-color:var(--color-neutral-700)_transparent] [scrollbar-width:thin]"
       >
         <ul className="flex w-max gap-3">
-          {sessions.map((s) => (
+          {days.map((day) => (
             <li
-              key={s.id}
-              className="flex w-44 shrink-0 flex-col rounded-2xl border border-white/10 bg-white/3 p-4"
+              key={day.date}
+              className="flex w-52 shrink-0 flex-col rounded-2xl border border-white/10 bg-white/3 p-4"
             >
-              <time dateTime={s.date} className="text-xs text-neutral-400">
-                {formatDate(s.date)}
+              <time dateTime={day.date} className="text-xs text-neutral-400">
+                {formatDate(day.date)}
               </time>
-              <span className="mt-3 text-2xl font-semibold tracking-tight tabular-nums text-white">
-                {formatDuration(s.minutes)}
+              <span className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-white">
+                {formatDuration(day.minutes)}
               </span>
-              <span className="mt-1 text-sm text-neutral-200">{s.sport}</span>
-              {s.workout && <span className="mt-1 text-sm text-neutral-400">{s.workout}</span>}
+              <ul className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm leading-snug">
+                {day.main.map((s) => (
+                  <li key={s.id}>
+                    <span className="block text-neutral-200">{s.title}</span>
+                    {!s.title.toLowerCase().includes(s.sport.toLowerCase()) && (
+                      <span className="block text-xs text-neutral-400">{s.sport}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {day.moreCount > 0 && (
+                <span className="mt-2 text-xs text-neutral-400">+ {day.moreCount} more</span>
+              )}
             </li>
           ))}
         </ul>

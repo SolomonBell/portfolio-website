@@ -1,6 +1,5 @@
 // The only fields the training log ever stores or shows. Distance, pace,
-// splits, watts, weight, heart rate, comments and the original workout
-// title have no field here on purpose, so there's nothing to leak.
+// splits, watts, weight, heart rate and comments have no field here on purpose, so there's nothing to leak.
 
 export type TrainingSession = {
   /** Hash of the calendar event id, used to update a session in place. */
@@ -11,8 +10,9 @@ export type TrainingSession = {
   sport: string;
   /** Time actually trained, in whole minutes. */
   minutes: number;
-  /** From fixed wording, e.g. "3 × 20 min · Steady state"; null if unknown. */
-  workout: string | null;
+  /** The workout title with every number that could reveal a split, load or
+   * distance removed (see describe.ts); null shows the sport alone. */
+  title: string | null;
 };
 
 export type TrainingLog = {
@@ -20,4 +20,15 @@ export type TrainingLog = {
   syncedAt: string;
   /** Newest first. */
   sessions: TrainingSession[];
+};
+
+/** What one card in the strip shows. */
+export type TrainingDay = {
+  date: string;
+  /** All of the day's sessions added up. */
+  minutes: number;
+  /** The longest sessions, longest first. */
+  main: { id: string; title: string; sport: string }[];
+  /** Sessions beyond those. */
+  moreCount: number;
 };

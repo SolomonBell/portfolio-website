@@ -6,7 +6,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { FEED_URL_ENV_VAR, TRAINING_TIME_ZONE } from "./config";
-import { describeSport, describeWorkout } from "./describe";
+import { describeSport, publicTitle } from "./describe";
 import type { TrainingSession } from "./types";
 
 /** Messages never include the feed link or any workout text. */
@@ -95,7 +95,7 @@ export function parseFeed(ics: string): FeedContents {
       date,
       sport: describeSport(title),
       minutes,
-      workout: describeWorkout(title),
+      title: publicTitle(title),
     });
   }
 

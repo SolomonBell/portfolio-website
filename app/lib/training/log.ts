@@ -1,5 +1,5 @@
 import type { FeedContents } from "./feed";
-import type { TrainingLog, TrainingSession } from "./types";
+import type { TrainingDay, TrainingLog, TrainingSession } from "./types";
 
 /** Newest first; same-day sessions in a stable order. */
 export function sortSessions(sessions: TrainingSession[]): TrainingSession[] {
@@ -26,4 +26,25 @@ export function mergeLog(
     syncedAt: now.toISOString(),
     sessions: sortSessions([...byId.values()].filter((s) => s.date >= startDate)),
   };
+}
+
+/** Named on each day's card, longest first. */
+const TITLES_PER_DAY = 2;
+
+/** One entry per day trained, newest first. Rest days are left out. */
+export function groupByDay(sessions: TrainingSession[]): TrainingDay[] {
+  const byDate = new Map<string, TrainingSession[]>();
+  for (const s of sessions) byDate.set(s.date, [...(byDate.get(s.date) ?? []), s]);
+
+  return [...byDate]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, day]) => ({
+      date,
+      minutes: day.reduce((sum, s) => sum + s.minutes, 0),
+      main: [...day]
+        .sort((a, b) => b.minutes - a.minutes)
+        .slice(0, TITLES_PER_DAY)
+        .map((s) => ({ id: s.id, title: s.title ?? s.sport, sport: s.sport })),
+      moreCount: Math.max(day.length - TITLES_PER_DAY, 0),
+    }));
 }

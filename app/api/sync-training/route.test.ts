@@ -47,7 +47,7 @@ describe("GET /api/sync-training", () => {
     const response = await GET(request("s3cret"));
     expect(await response.json()).toEqual({ finishedInFeed: 1, stored: 1 });
     const [, body, options] = put.mock.calls[0];
-    expect(JSON.parse(body).sessions[0]).toMatchObject({ sport: "Erg", minutes: 75, workout: "3 × 20 min" });
+    expect(JSON.parse(body).sessions[0]).toMatchObject({ sport: "Erg", minutes: 75, title: "Erg 3 × 20 min" });
     expect(body).not.toMatch(/1:55|16 km/);
     expect(options.access).toBe("private");
     expect(revalidateTag).toHaveBeenCalledWith("training-log", "max");
