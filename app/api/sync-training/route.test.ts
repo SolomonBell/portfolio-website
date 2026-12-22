@@ -17,8 +17,8 @@ const ICS = `BEGIN:VCALENDAR
 BEGIN:VEVENT
 UID:1
 DTSTART;VALUE=DATE:20261228
-SUMMARY:Erg 3x20min @ 1:55
-DESCRIPTION:Actual Time: 1:15\\nActual Distance: 16 km
+SUMMARY:Low-Intensity Row
+DESCRIPTION:3 x 20:00 @ 1:55\\nActual Time: 1:15\\nActual Distance: 16 km
 END:VEVENT
 END:VCALENDAR`;
 
@@ -43,11 +43,11 @@ describe("GET /api/sync-training", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
-  it("saves finished sessions without distance or splits", async () => {
+  it("saves finished sessions with nothing from the description", async () => {
     const response = await GET(request("s3cret"));
     expect(await response.json()).toEqual({ finishedInFeed: 1, stored: 1 });
     const [, body, options] = put.mock.calls[0];
-    expect(JSON.parse(body).sessions[0]).toMatchObject({ sport: "Erg", minutes: 75, title: "Erg 3 × 20 min" });
+    expect(JSON.parse(body).sessions[0]).toMatchObject({ minutes: 75, title: "Low-Intensity Row" });
     expect(body).not.toMatch(/1:55|16 km/);
     expect(options.access).toBe("private");
     expect(revalidateTag).toHaveBeenCalledWith("training-log", "max");

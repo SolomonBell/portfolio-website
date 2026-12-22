@@ -6,8 +6,8 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { FEED_URL_ENV_VAR } from "./config";
-import { describeSport, keySessionLabel, publicTitle } from "./describe";
 import { localDate } from "./dates";
+import { isKeySession } from "./key-session";
 import type { TrainingSession } from "./types";
 
 /** Messages never include the feed link or any workout text. */
@@ -89,14 +89,13 @@ export function parseFeed(ics: string): FeedContents {
 
     const minutes = parseActualMinutes(unescapeText(event.get("DESCRIPTION")?.value ?? ""));
     if (minutes === null) continue;
-    const title = unescapeText(event.get("SUMMARY")?.value ?? "");
+    const title = unescapeText(event.get("SUMMARY")?.value ?? "").trim() || "Workout";
     sessions.push({
       id,
       date,
-      sport: describeSport(title),
       minutes,
-      title: publicTitle(title),
-      isKey: keySessionLabel(title) !== null,
+      title,
+      isKey: isKeySession(title),
     });
   }
 

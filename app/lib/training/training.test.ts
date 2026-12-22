@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { describeSport, keySessionLabel, publicTitle } from "./describe";
 import { fetchFeed, parseFeed } from "./feed";
+import { isKeySession } from "./key-session";
 import { groupByDay, mergeLog } from "./log";
 import type { TrainingSession } from "./types";
 
@@ -24,65 +24,19 @@ const group = (sessions: TrainingSession[], restDays: string[] = []) =>
   groupByDay({ sessions, restDays });
 
 const session = (id: string, date: string, extra: Partial<TrainingSession> = {}) => ({
-  id, date, sport: "Erg", minutes: 60, title: null, isKey: false, ...extra,
+  id, date, minutes: 60, title: "Erg", isKey: false, ...extra,
 });
 
-describe("publicTitle", () => {
+describe("isKeySession", () => {
   it.each([
-    ["Lower Body Lift", "Lower Body Lift"],
-    ["Low-Intensity Row", "Low-Intensity Row"],
-    ["Dynamic Stretching & Core Activation", "Dynamic Stretching & Core Activation"],
-    ["Rowing: 3x20min steady state", "3 × 20 min steady state"],
-    ["3 x 20' @ 1:58 r18", "3 × 20 min"],
-    ['8 × 40" sprints', "8 × 40 sec sprints"],
-    ["90' UT2 @ 2:05 200w", "UT2"],
-    ["Steady state 60min 2:05 split r18", "Steady state"],
-    ["4x2k @ 1:45", "Intervals"],
-    ["4x2k threshold 1:45", "Threshold"],
-    ["8x500m/2:00r 1:32", "Intervals"],
-    ["3x20m", "Intervals"],
-    ["4x1'45", "Intervals"],
-    ["Long row 18 km", "Long row"],
-    ["Hold 310 watts", "Hold"],
-    ["Hold 310W, 1:45.2", "Hold"],
-    ["AT pieces (1:42-1:44)", "Pieces"],
-    ["10k 36:12", null],
-    ["2k test 6:05.3", "Test"],
-    ["2k Erg Test @ 1:31", "Erg Test"],
-    ["Race: 1000m 3:02", "Race: 1000m"],
-    ["Fall Speed Order", "Fall Speed Order"],
-    ["Rowing: Fall Speed Order 2 - 7:12.4", "Fall Speed Order 2"],
-    ["2027 Winter Speed Order (2k) 6:05.3 @ 1:31", "2027 Winter Speed Order (2k)"],
-    ["Spring Race 2,000m 6'05\" 410w r34", "Spring Race 2000m"],
-    ["Race 36.21 avg split 1:45", "Race"],
-    ["Fall Regatta (7:01)", "Fall Regatta"],
-    ["Half Marathon Race 82 kg", "Half Marathon Race"],
-    ["Race pace 4x500m 1:30", "Race pace"],
-    ["Half marathon test", "Test"],
-    ["Half marathon erg", null],
-    ["Weigh-in 82.4kg", null],
-    ["", null],
+    ["2k Erg Test", true],
+    ["Fall Speed Order", true],
+    ["Race Day", true],
+    ["Race pace intervals", false],
+    ["Speed Order Warm-Up", false],
+    ["Latest contest row", false],
   ])("%s -> %s", (title, expected) => {
-    expect(publicTitle(title)).toBe(expected);
-  });
-
-  it("shortens very long titles", () => {
-    expect(publicTitle("steady ".repeat(30))!.length).toBeLessThan(50);
-  });
-});
-
-describe("keySessionLabel", () => {
-  it.each([
-    ["2k Test", "Test"],
-    ["10' TT", "Test"],
-    ["Race Day", "Race"],
-    ["Fall Speed Order", "Race"],
-    ["Speed Order Warm-Up", null],
-    ["Race pace intervals", null],
-    ["Test Warm-Up", null],
-    ["Latest contest row", null],
-  ])("%s -> %s", (title, expected) => {
-    expect(keySessionLabel(title)).toBe(expected);
+    expect(isKeySession(title)).toBe(expected);
   });
 });
 
@@ -95,11 +49,6 @@ describe("groupByDay", () => {
     ]);
     expect(day).toMatchObject({ minutes: 107, moreCount: 1 });
     expect(day.main.map((m) => m.title)).toEqual(["Test", "Easy ride"]);
-  });
-
-  it("hides the total when it would be a test result", () => {
-    const [day] = group([session("a", "2026-12-28", { minutes: 7, title: "Test", isKey: true })]);
-    expect(day.minutes).toBeNull();
   });
 
   it("puts rest days in order", () => {
@@ -134,30 +83,17 @@ describe("groupByDay", () => {
   });
 });
 
-describe("describeSport", () => {
-  it.each([
-    ["Run: easy, then erg", "Run"],
-    ["C2 steady", "Erg"],
-    ["Bike erg 60'", "Bike"],
-    ["Rowing", "Rowing"],
-    ["Lift A", "Strength"],
-    ["Secret plan 1:45", "Training"],
-  ])("%s -> %s", (title, expected) => {
-    expect(describeSport(title)).toBe(expected);
-  });
-});
-
 describe("parseFeed", () => {
   it("keeps finished workouts only, with nothing but the public fields", () => {
     const { sessions, eventIds, firstDate } = parseFeed(
       calendar(
-        event("a", "20261221", "Rowing: 4x2k @ 1:45",
+        event("a", "20261221", "2k Erg Test\\, Fall",
           "Coach: hold 1:45\\, 310w\\nPlanned Time: 1:30\\nActual Time: 1:2\r\n 4\\nActual Distance: 17.91 km"),
         event("b", "20261222", "Run: easy", "Planned Time: 0:40")
       )
     );
     expect(sessions).toEqual([
-      { id: expect.stringMatching(/^[0-9a-f]{16}$/), date: "2026-12-21", sport: "Rowing", minutes: 84, title: "Intervals", isKey: false },
+      { id: expect.stringMatching(/^[0-9a-f]{16}$/), date: "2026-12-21", minutes: 84, title: "2k Erg Test, Fall", isKey: true },
     ]);
     expect(eventIds.size).toBe(2);
     expect(firstDate).toBe("2026-12-21");

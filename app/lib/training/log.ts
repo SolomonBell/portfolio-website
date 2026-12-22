@@ -56,13 +56,11 @@ function summarizeDay(date: string, day: TrainingSession[]): TrainingDay {
   const worthNaming = ranked.filter((s) => s.isKey || s.minutes > MIN_NAMED_MINUTES);
   // A day of short sessions only still names its longest one.
   const named = (worthNaming.length > 0 ? worthNaming : ranked.slice(0, 1)).slice(0, TITLES_PER_DAY);
-  const total = day.reduce((sum, s) => sum + s.minutes, 0);
-  const revealsResult = day.length === 1 && day[0].isKey;
 
   return {
     date,
-    minutes: revealsResult ? null : total,
-    main: named.map((s) => ({ id: s.id, title: s.title ?? s.sport })),
+    minutes: day.reduce((sum, s) => sum + s.minutes, 0),
+    main: named.map((s) => ({ id: s.id, title: s.title })),
     moreCount: day.length - named.length,
   };
 }

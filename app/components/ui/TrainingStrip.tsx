@@ -56,14 +56,12 @@ export default function TrainingStrip({
                 </span>
               ) : (
                 <>
-                  {day.minutes !== null && (
-                    <span className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-white">
-                      {formatDuration(day.minutes)}
-                    </span>
-                  )}
+                  <span className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-white">
+                    {formatDuration(day.minutes)}
+                  </span>
                   <ul className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm leading-snug">
                     {day.main.map((s) => (
-                      <li key={s.id} className="text-neutral-200">
+                      <li key={s.id} className="wrap-break-word text-neutral-200">
                         {s.title}
                       </li>
                     ))}
