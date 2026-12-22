@@ -31,9 +31,9 @@ export default function TrainingStrip({
     <div className="mt-12">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="font-medium text-white">Training Log</h3>
-        <p className="text-sm text-neutral-400">
-          {isSample ? "Sample sessions, not real data" : "Updated daily from TrainingPeaks"}
-        </p>
+        {isSample && (
+          <p className="text-sm text-neutral-400">Sample sessions, not real data</p>
+        )}
       </div>
       <div
         role="region"
