@@ -58,18 +58,28 @@ describe("publicTitle", () => {
 });
 
 describe("groupByDay", () => {
-  it("adds up each day and names its two longest sessions", () => {
+  it("totals every session but lists only those over 25 minutes", () => {
     const days = groupByDay([
-      session("a", "2026-12-28", { minutes: 20, title: "Core" }),
+      session("a", "2026-12-28", { minutes: 24, title: "Static Stretching" }),
       session("b", "2026-12-28", { minutes: 90, title: "Steady state" }),
       session("c", "2026-12-28", { minutes: 45 }),
-      session("d", "2026-12-30", { minutes: 60, title: "UT2" }),
+      session("d", "2026-12-28", { minutes: 26, title: "Easy run" }),
+      session("e", "2026-12-28", { minutes: 25, title: "Core" }),
+      session("f", "2026-12-30", { minutes: 60, title: "UT2" }),
+      session("g", "2026-12-30", { minutes: 24, title: "Static Stretching" }),
     ]);
-    expect(days.map((d) => [d.date, d.minutes, d.moreCount])).toEqual([
-      ["2026-12-30", 60, 0],
-      ["2026-12-28", 155, 1],
+    expect(days.map((d) => [d.date, d.minutes, d.main.map((m) => m.title), d.moreCount])).toEqual([
+      ["2026-12-30", 84, ["UT2"], 0],
+      ["2026-12-28", 210, ["Steady state", "Erg"], 1],
     ]);
-    expect(days[1].main.map((m) => m.title)).toEqual(["Steady state", "Erg"]);
+  });
+
+  it("names the longest session on a day with only short ones", () => {
+    const [day] = groupByDay([
+      session("a", "2026-12-28", { minutes: 10, title: "Core" }),
+      session("b", "2026-12-28", { minutes: 24, title: "Static Stretching" }),
+    ]);
+    expect([day.main.map((m) => m.title), day.moreCount]).toEqual([["Static Stretching"], 0]);
   });
 });
 
