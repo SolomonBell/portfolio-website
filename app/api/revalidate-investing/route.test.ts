@@ -58,8 +58,9 @@ describe("vercel.json cron", () => {
   it("calls the route at 11:00 UTC Tuesday to Saturday, the morning after each weekday (Hobby allows once a day)", async () => {
     const { readFile } = await import("node:fs/promises");
     const config = JSON.parse(await readFile(new URL("../../../vercel.json", import.meta.url), "utf8"));
-    expect(config.crons).toEqual([
-      { path: "/api/revalidate-investing", schedule: "0 11 * * 2-6" },
-    ]);
+    expect(config.crons).toContainEqual({
+      path: "/api/revalidate-investing",
+      schedule: "0 11 * * 2-6",
+    });
   });
 });

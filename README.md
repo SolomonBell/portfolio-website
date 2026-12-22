@@ -50,6 +50,7 @@ app/
 │       ├── ProjectFlipCard.tsx       # Project variant — image front, skills + links back
 │       ├── CertFlipCard.tsx          # Certificate variant — image front, skills back
 │       ├── PerformanceChart.tsx      # Recharts line chart + hover tooltip for Investing
+│       ├── TrainingStrip.tsx         # Sideways-scrolling training log for Athletics
 │       └── HoldingsList.tsx          # Holdings grouped into expandable sector bars for Investing
 │
 ├── sections/
@@ -70,10 +71,13 @@ app/
 │   ├── build-portfolio-snapshot.ts  # Server-only: orchestrates the real-data pipeline
 │   ├── ledger-source.ts          # Server-only: loads + validates the private ledger (PORTFOLIO_LEDGER_JSON)
 │   ├── cron-auth.ts              # CRON_SECRET check for the daily refresh route
+│   ├── training/                 # TrainingPeaks feed reader, storage and view for the training log
 │   ├── portfolio/                # Provider-independent financial engine — see below
 │   └── market-data/              # APIStocks adapter + config — the only provider-aware code
 │
 ├── api/
+│   ├── sync-training/            # Daily cron target: saves new finished TrainingPeaks sessions
+│   ├── training-status/          # ok / not ok: did the last sync work? (checked by GitHub Actions)
 │   └── revalidate-investing/     # Daily cron target: refreshes the homepage the morning after each trading day
 │
 └── dev/
@@ -82,7 +86,7 @@ app/
 data/
 └── transactions.ts               # Empty fallback ledger — real transactions live in PORTFOLIO_LEDGER_JSON
 
-vercel.json                       # 11:00 UTC Tue–Sat cron for the daily refresh
+vercel.json                       # 11:00 UTC Tue–Sat cron for the daily refresh; 10:00 UTC daily for the training sync
 
 public/
 └── images/                       # Project and certificate preview images
@@ -122,6 +126,7 @@ NEXT_PUBLIC_GA_ID=
 RAPIDAPI_KEY=
 PORTFOLIO_LEDGER_JSON=
 CRON_SECRET=
+TRAININGPEAKS_FEED_URL=
 ```
 
 | Variable | Needed for | Visibility |
@@ -177,6 +182,10 @@ Format: a JSON array of transactions in the `Transaction` format from `app/lib/p
 ### `CRON_SECRET`
 
 A long random string (e.g. `openssl rand -hex 32`). When it is set, Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` to `/api/revalidate-investing`; the route rejects every other request with `401`, and fails closed (rejects everything) if the variable is missing.
+
+### `TRAININGPEAKS_FEED_URL`
+
+The private TrainingPeaks calendar link (Settings > Account > Calendar), server only. Anyone holding it can read the calendar, so never commit it. Set it for **Production** and, to see real sessions in previews, **Preview**. See [Training Log](#training-log).
 
 ## Testing
 
@@ -380,6 +389,17 @@ The wiring is done; going live is configuration:
 ## Ranges: daily data only
 
 APIStocks provides end-of-day closes only, so there is no `1D` range and no intraday data, real or simulated. `5D` is the last five daily moves (measured from the close five trading days earlier).
+
+## Training Log
+
+The Athletics section shows a sideways-scrolling strip of finished TrainingPeaks sessions, starting from `TRAINING_LOG_START` in `app/lib/training/config.ts`.
+
+- **Sync:** `vercel.json` calls `/api/sync-training` daily at 10:00 UTC. It reads the calendar feed, keeps workouts that have an `Actual Time`, and saves them to one JSON file in a **private Vercel Blob store** connected to the project (the feed itself forgets sessions after about 5 days).
+- **What is shown:** one card per day trained, with the day's total time and the titles of its two longest sessions. Warm-ups and cool-downs are never named either. A race (any title with Race, Speed Order, Regatta or Championship) or test is always named first, however short. Sessions of 25 minutes or less count toward the total and "+ N more" but are not named (`MIN_NAMED_MINUTES` in `config.ts`).
+- **What is kept:** date, session time and title. **Titles are published exactly as written in TrainingPeaks**, so don't put splits, results or private notes in them. Everything else in the feed (distance, heart rate, the workout description, comments) is never saved, logged or sent to the browser.
+- **Rest days:** a day with no finished sessions is recorded as a "Rest Day" two days later, once the feed has had time to catch up, and corrected if a session arrives within the feed's window. A failed sync never creates one.
+- **Previews and local development** read the feed directly and save nothing. Without `TRAININGPEAKS_FEED_URL` they show labeled sample sessions.
+- **Alert:** `.github/workflows/training-log-check.yml` checks `/api/training-status` daily and fails, which emails the owner, if the last sync is over 24 hours old. GitHub pauses scheduled workflows after 60 days without repo activity.
 
 ## Deployment
 

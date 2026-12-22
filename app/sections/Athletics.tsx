@@ -1,6 +1,10 @@
 import Image from "next/image";
+import TrainingStrip from "../components/ui/TrainingStrip";
+import { getTrainingView } from "../lib/training/view";
 
-export default function Athletics() {
+export default async function Athletics() {
+  const training = await getTrainingView();
+
   return (
     <section
       id="athletics"
@@ -43,6 +47,8 @@ export default function Athletics() {
           </div>
         </div>
       </div>
+
+      <TrainingStrip {...training} />
     </section>
   );
 }
