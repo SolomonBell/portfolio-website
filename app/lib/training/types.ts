@@ -9,7 +9,8 @@ export type TrainingSession = {
   date: string;
   /** Time actually trained, in whole minutes. */
   minutes: number;
-  /** The workout title, exactly as written in TrainingPeaks. */
+  /** The workout title, exactly as written in TrainingPeaks (the feed's own
+   * "Rowing: " style prefix is removed). */
   title: string;
   /** A race or test: named first on its day, however short. */
   isKey: boolean;
