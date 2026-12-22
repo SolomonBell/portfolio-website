@@ -87,11 +87,11 @@ export default function ProjectFlipCard({ project }: { project: Project }) {
   const hasDetails = Boolean(project.attribution) || hasTeam;
 
   const skills = (
-    <div className={`flex flex-wrap ${hasDetails ? "gap-x-2 gap-y-1.5" : "gap-2"}`}>
+    <div className={`flex flex-wrap gap-1.5 ${hasDetails ? "sm:gap-x-2 sm:gap-y-1.5" : "sm:gap-2"}`}>
       {project.skills.map((skill) => (
         <span
           key={skill}
-          className="text-xs px-2.5 py-1 rounded-full border border-white/15 bg-white/10 text-neutral-200"
+          className="text-xs px-2 py-0.5 rounded-full border border-white/15 bg-white/10 text-neutral-200 sm:px-2.5 sm:py-1"
         >
           {skill}
         </span>
@@ -101,7 +101,7 @@ export default function ProjectFlipCard({ project }: { project: Project }) {
 
   return (
     <div
-      className="relative h-72 w-105 shrink-0 cursor-pointer select-none rounded-2xl overflow-hidden border border-white/10"
+      className="relative h-96 w-[calc(100vw-5.5rem)] max-w-105 shrink-0 cursor-pointer select-none rounded-2xl overflow-hidden border border-white/10 sm:h-72 sm:w-105"
       onPointerEnter={(e) => { if (e.pointerType === "mouse") setHovered(true); }}
       onPointerLeave={(e) => { if (e.pointerType === "mouse") setHovered(false); }}
       onClick={() => { setHovered(false); setIsFlipped((f) => !f); }}
@@ -140,8 +140,8 @@ export default function ProjectFlipCard({ project }: { project: Project }) {
         </div>
       ) : (
         /* Back */
-        <div className={`absolute inset-0 bg-neutral-900 flex flex-col ${hasDetails ? "px-5 pt-5 pb-4" : "p-5"}`}>
-          <div className="flex items-center justify-between gap-2">
+        <div className={`absolute inset-0 bg-neutral-900 flex flex-col ${hasDetails ? "px-4 pt-4 pb-3 sm:px-5 sm:pt-5 sm:pb-4" : "p-4 sm:p-5"}`}>
+          <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <h3 className="text-sm font-medium text-white/60">{project.title}</h3>
             {project.collaboration && (
               project.collaboration === "collaborative" ? (
@@ -180,7 +180,7 @@ export default function ProjectFlipCard({ project }: { project: Project }) {
           )}
 
           {project.links.length > 0 && (
-            <div className="mt-3 flex justify-center gap-6 text-sm">
+            <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm sm:gap-6">
               {project.links.map((link) => (
                 <a
                   key={link.label}

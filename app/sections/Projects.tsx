@@ -180,7 +180,7 @@ export default function Projects() {
         Projects
       </h2>
 
-      <div className="mt-8 flex gap-6 overflow-x-auto pb-2">
+      <div className="mt-8 flex gap-4 overflow-x-auto pb-2 sm:gap-6">
         {projects.map((project) => (
           <ProjectFlipCard key={project.title} project={project} />
         ))}

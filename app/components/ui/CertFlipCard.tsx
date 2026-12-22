@@ -21,7 +21,7 @@ export default function CertFlipCard({ cert }: { cert: Certificate }) {
 
   return (
     <div
-      className="relative h-72 w-105 shrink-0 cursor-pointer select-none rounded-2xl overflow-hidden border border-white/10"
+      className="relative h-96 w-[calc(100vw-5.5rem)] max-w-105 shrink-0 cursor-pointer select-none rounded-2xl overflow-hidden border border-white/10 sm:h-72 sm:w-105"
       onPointerEnter={(e) => { if (e.pointerType === "mouse") setHovered(true); }}
       onPointerLeave={(e) => { if (e.pointerType === "mouse") setHovered(false); }}
       onClick={() => { setHovered(false); setIsFlipped((f) => !f); }}

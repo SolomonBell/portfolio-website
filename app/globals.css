@@ -24,3 +24,11 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* On phones the navbar wraps to two rows, taller than a section's top
+   padding, so leave room for it when a nav link jumps to a section. */
+@media (width < 40rem) {
+  html {
+    scroll-padding-top: 1.75rem;
+  }
+}

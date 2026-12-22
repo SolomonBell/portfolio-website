@@ -57,7 +57,7 @@ export default function Certificates() {
         Certificates
       </h2>
 
-      <div className="mt-8 flex gap-6 overflow-x-auto pb-2">
+      <div className="mt-8 flex gap-4 overflow-x-auto pb-2 sm:gap-6">
         {certificates.map((cert) => (
           <CertFlipCard key={cert.id} cert={cert} />
         ))}

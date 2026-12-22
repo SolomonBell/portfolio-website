@@ -281,7 +281,7 @@ function DisclaimerControl({ text }: { text: string }) {
           <div
             role="dialog"
             aria-label="Disclaimer"
-            className="absolute bottom-full right-0 z-50 mb-2 w-64 rounded-lg border border-white/10 bg-neutral-900 p-3 text-left text-xs leading-relaxed text-neutral-300 shadow-xl"
+            className="fixed inset-x-6 bottom-6 z-50 rounded-lg sm:absolute sm:inset-x-auto sm:bottom-full sm:right-0 sm:mb-2 sm:w-64 border border-white/10 bg-neutral-900 p-3 text-left text-xs leading-relaxed text-neutral-300 shadow-xl"
           >
             {text}
           </div>
