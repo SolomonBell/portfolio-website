@@ -32,6 +32,6 @@ export type TrainingDay = {
   minutes: number;
   /** Races and tests, then the longest sessions. Empty on a rest day. */
   main: { id: string; title: string }[];
-  /** Every session not named above, short ones included. */
-  moreCount: number;
+  /** Titles of every session not named above, short ones included. */
+  more: string[];
 };

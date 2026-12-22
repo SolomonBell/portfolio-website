@@ -47,7 +47,7 @@ describe("groupByDay", () => {
       session("b", "2026-12-28", { minutes: 7, title: "Test", isKey: true }),
       session("c", "2026-12-28", { minutes: 40, title: "Easy run" }),
     ]);
-    expect(day).toMatchObject({ minutes: 107, moreCount: 1 });
+    expect(day).toMatchObject({ minutes: 107, more: ["Easy run"] });
     expect(day.main.map((m) => m.title)).toEqual(["Test", "Easy ride"]);
   });
 
@@ -57,7 +57,7 @@ describe("groupByDay", () => {
       session("b", "2026-12-28", { minutes: 20, title: "Fall Speed Order", isKey: true }),
       session("c", "2026-12-28", { minutes: 30, title: "Cool Down" }),
     ]);
-    expect(day).toMatchObject({ minutes: 90, moreCount: 2 });
+    expect(day).toMatchObject({ minutes: 90, more: ["Erg Warm-Up", "Cool Down"] });
     expect(day.main.map((m) => m.title)).toEqual(["Fall Speed Order"]);
   });
 
@@ -78,7 +78,7 @@ describe("groupByDay", () => {
       session("f", "2026-12-30", { minutes: 60, title: "UT2" }),
       session("g", "2026-12-30", { minutes: 24, title: "Static Stretching" }),
     ]);
-    expect(days.map((d) => [d.date, d.minutes, d.main.map((m) => m.title), d.moreCount])).toEqual([
+    expect(days.map((d) => [d.date, d.minutes, d.main.map((m) => m.title), d.more.length])).toEqual([
       ["2026-12-30", 84, ["UT2"], 1],
       ["2026-12-28", 210, ["Steady state", "Erg"], 3],
     ]);
@@ -89,7 +89,7 @@ describe("groupByDay", () => {
       session("a", "2026-12-28", { minutes: 10, title: "Core" }),
       session("b", "2026-12-28", { minutes: 24, title: "Static Stretching" }),
     ]);
-    expect([day.main.map((m) => m.title), day.moreCount]).toEqual([["Static Stretching"], 1]);
+    expect([day.main.map((m) => m.title), day.more.length]).toEqual([["Static Stretching"], 1]);
   });
 });
 

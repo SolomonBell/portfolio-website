@@ -64,7 +64,7 @@ function summarizeDay(date: string, day: TrainingSession[]): TrainingDay {
     date,
     minutes: day.reduce((sum, s) => sum + s.minutes, 0),
     main: named.map((s) => ({ id: s.id, title: s.title })),
-    moreCount: day.length - named.length,
+    more: ranked.filter((s) => !named.includes(s)).map((s) => s.title),
   };
 }
 
