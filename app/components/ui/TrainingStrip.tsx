@@ -19,8 +19,12 @@ function formatDate(date: string): string {
 }
 
 /** The Athletics photo as a fixed first box, with the training log (newest day
- * first: the day's total time and its longest sessions) scrolling past it. The
- * photo is slimmer on phones so a whole day card still fits beside it. */
+ * first: the day's total time and its longest sessions) scrolling past it.
+ * Every day card is a 176px square (h-44 w-44), the size of the About
+ * headshot, however busy the day: at most two titles, one line each (a lone
+ * title may take two), with the rest under "+ N more". The photo is the same
+ * square from sm up, cropped by object-cover, and 96px wide on phones so a
+ * whole day card still fits beside it. */
 export default function TrainingStrip({
   days,
   isSample,
@@ -29,12 +33,12 @@ export default function TrainingStrip({
   isSample: boolean;
 }) {
   const photo = (
-    <div className="relative h-full min-h-44 w-24 overflow-hidden rounded-2xl border border-white/10 sm:w-52">
+    <div className="relative h-44 w-24 overflow-hidden rounded-2xl border border-white/10 sm:w-44">
       <Image
         src="/images/rowing.jpg"
         alt="Rowing training"
         fill
-        sizes="(min-width: 640px) 208px, 180px"
+        sizes="(min-width: 640px) 176px, 96px"
         className="object-cover object-[55%_42%]"
       />
     </div>
@@ -64,23 +68,29 @@ export default function TrainingStrip({
             {days.map((day) => (
               <li
                 key={day.date}
-                className="flex w-52 shrink-0 flex-col rounded-2xl border border-white/10 bg-white/3 p-4"
+                className="flex h-44 w-44 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/3 p-3"
               >
                 <time dateTime={day.date} className="text-xs text-neutral-400">
                   {formatDate(day.date)}
                 </time>
                 {day.main.length === 0 ? (
-                  <span className="mt-2 text-2xl font-semibold tracking-tight text-neutral-400">
+                  <span className="mt-1 text-2xl font-semibold tracking-tight text-neutral-400">
                     Rest Day
                   </span>
                 ) : (
                   <>
-                    <span className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-white">
+                    <span className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-white">
                       {formatDuration(day.minutes)}
                     </span>
-                    <ul className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm leading-snug">
+                    <ul className="mt-2 space-y-1 border-t border-white/10 pt-2 text-sm leading-snug">
                       {day.main.map((s) => (
-                        <li key={s.id} className="wrap-break-word text-neutral-200">
+                        <li
+                          key={s.id}
+                          title={s.title}
+                          className={`text-neutral-200 ${
+                            day.main.length === 1 ? "line-clamp-2 wrap-break-word" : "truncate"
+                          }`}
+                        >
                           {s.title}
                         </li>
                       ))}
