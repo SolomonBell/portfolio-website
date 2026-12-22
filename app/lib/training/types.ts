@@ -30,7 +30,7 @@ export type TrainingLog = {
 export type TrainingDay = {
   date: string;
   /** All of the day's sessions added up: 0 on a rest day, null when hidden
-   * because it would give away the time of a short race or test. */
+   * because it would give away the time of a race or test. */
   minutes: number | null;
   /** Races and tests, then the longest sessions. Empty on a rest day. */
   main: { id: string; title: string }[];

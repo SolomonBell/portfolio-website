@@ -57,7 +57,7 @@ function summarizeDay(date: string, day: TrainingSession[]): TrainingDay {
   // A day of short sessions only still names its longest one.
   const named = (worthNaming.length > 0 ? worthNaming : ranked.slice(0, 1)).slice(0, TITLES_PER_DAY);
   const total = day.reduce((sum, s) => sum + s.minutes, 0);
-  const revealsResult = day.length === 1 && day[0].isKey && total <= MIN_NAMED_MINUTES;
+  const revealsResult = day.length === 1 && day[0].isKey;
 
   return {
     date,

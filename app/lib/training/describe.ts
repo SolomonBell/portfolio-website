@@ -4,6 +4,8 @@
 // removed except in time-based intervals ("3 × 20 min") and zone names
 // ("UT2"). Distances go too: next to a day's total time, "10k" would let
 // someone work out the pace. The remaining words are shown as written.
+// Races are the exception: they keep their whole title except for anything
+// that looks like a result.
 
 const SPORTS: [RegExp, string][] = [
   [/\b(strength|lift(ing)?|weights?|gym)\b/i, "Strength"],
@@ -41,7 +43,7 @@ const NOT_THE_EVENT = /\b(pace|prep\w*|practice|warm[- ]?up|cool[- ]?down)\b/i;
  * however short they are. */
 export function keySessionLabel(title: string): "Race" | "Test" | null {
   if (NOT_THE_EVENT.test(title)) return null;
-  if (/\brace\b/i.test(title)) return "Race";
+  if (/\b(races?|speed ?orders?|regattas?|championships?)\b/i.test(title)) return "Race";
   return /\b(test|time ?trial|tt)\b/i.test(title) ? "Test" : null;
 }
 
@@ -52,19 +54,55 @@ const TIMED_INTERVALS =
 const ZONES = /\b(ut ?[12]|z(?:one)? ?[1-5])\b(?![:.,]\d)/gi;
 const ANY_INTERVALS = /\d\s*[x×]\s*\(?\s*\d/i;
 const UNITS =
-  /\b(k|km|kms|m|mi|miles?|met(?:er|re)s?|w|watts?|kgs?|lbs?|pounds?|bpm|spm|hr|hrs?|hours?|min(?:ute)?s?|sec(?:ond)?s?|splits?|pace|rate|x)\b/gi;
+  /\b(k|km|kms|m|mi|miles?|met(?:er|re)s?|w|watts?|kgs?|lbs?|pounds?|bpm|spm|hr|hrs?|hours?|min(?:ute)?s?|sec(?:ond)?s?|splits?|rate|x)\b/gi;
 
 const MAX_TITLE_LENGTH = 48;
+const MAX_RACE_TITLE_LENGTH = 90;
+
+// What a race title must not show: finish times and splits (6:05.3, 6'05,
+// 36.2, 6-05, 7 min), loads and rates (310w, 82 kg, r32), and any other bare
+// number of three digits or more that isn't a year or a distance.
+const RESULTS = [
+  /\d*[:'’′]\d+(?:[:.]\d+)*["”″]?/g,
+  /\b\d+[.,]\d{1,2}(?!\d|\s*(?:k|km|mi|miles?)\b)\w*/gi,
+  /\b\d{1,2}-\d{2}\b/g,
+  /\b\d+\s*(?:h|hrs?|hours?|min(?:ute)?s?|s|secs?|seconds?|w|watts?|kgs?|lbs?|pounds?|bpm|spm)\b/gi,
+  /\d+\s*['’′"”″%]/g,
+  /\br\d{2}\b/gi,
+  /\b(?!(?:19|20)\d{2}\b)\d{3,}\b(?!\s*(?:m|met(?:er|re)s?)\b)/gi,
+];
+
+/** Races keep their whole title, numbers included ("Fall Speed Order 2"),
+ * apart from anything that looks like a result. */
+function raceTitle(title: string): string {
+  // "2,000m" -> "2000m", so that the comma isn't read as a decimal.
+  let clean = title.replace(/(\d),(?=\d{3}\b|\d{3}m)/g, "$1");
+  for (const pattern of RESULTS) clean = clean.replace(pattern, " ");
+  clean = clean
+    .replace(/\b(splits?|avg|average)\b/gi, " ")
+    .replace(/\(\W*\)|\[\W*\]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/(?:\s*[-–—,;:/|(]|\s+(?:in|at|with))+\s*$/i, "")
+    .trim();
+  return shorten(clean, MAX_RACE_TITLE_LENGTH);
+}
+
+function shorten(title: string, max: number): string {
+  return title.length > max ? `${title.slice(0, max).trimEnd()}…` : title;
+}
 
 /** The publishable title, or null if nothing safe is left. */
 export function publicTitle(rawTitle: string): string | null {
-  if (SENSITIVE.test(rawTitle)) return keySessionLabel(rawTitle);
+  const label = keySessionLabel(rawTitle);
+  if (label !== "Race" && SENSITIVE.test(rawTitle)) return label;
 
   // Drop a leading "Rowing: " and anything after "@", where targets go.
   let title = rawTitle.normalize("NFKC").replace(/\s+/g, " ").trim();
   const colon = title.indexOf(": ");
   if (colon > 0 && match(SPORTS, title.slice(0, colon))) title = title.slice(colon + 2);
   title = title.split("@")[0];
+
+  if (keySessionLabel(title) === "Race") return raceTitle(title);
 
   const hadIntervals = ANY_INTERVALS.test(title);
 
@@ -91,7 +129,5 @@ export function publicTitle(rawTitle: string): string | null {
 
   if (!/\p{L}{2}/u.test(title)) return hadIntervals ? "Intervals" : null;
   title = title[0].toUpperCase() + title.slice(1);
-  return title.length > MAX_TITLE_LENGTH
-    ? `${title.slice(0, MAX_TITLE_LENGTH).trimEnd()}…`
-    : title;
+  return shorten(title, MAX_TITLE_LENGTH);
 }
