@@ -1,6 +1,7 @@
 import { MIN_NAMED_MINUTES, REST_DAY_CHECK } from "./config";
 import { addDays, localDate } from "./dates";
 import type { FeedContents } from "./feed";
+import { isWarmUpOrCoolDown } from "./key-session";
 import type { TrainingDay, TrainingLog, TrainingSession } from "./types";
 
 /** Newest first; same-day sessions in a stable order. */
@@ -53,9 +54,11 @@ function summarizeDay(date: string, day: TrainingSession[]): TrainingDay {
   const ranked = [...day].sort(
     (a, b) => Number(b.isKey) - Number(a.isKey) || b.minutes - a.minutes
   );
-  const worthNaming = ranked.filter((s) => s.isKey || s.minutes > MIN_NAMED_MINUTES);
+  const main = ranked.filter((s) => !isWarmUpOrCoolDown(s.title));
+  const worthNaming = main.filter((s) => s.isKey || s.minutes > MIN_NAMED_MINUTES);
   // A day of short sessions only still names its longest one.
-  const named = (worthNaming.length > 0 ? worthNaming : ranked.slice(0, 1)).slice(0, TITLES_PER_DAY);
+  const fallback = (main.length > 0 ? main : ranked).slice(0, 1);
+  const named = (worthNaming.length > 0 ? worthNaming : fallback).slice(0, TITLES_PER_DAY);
 
   return {
     date,

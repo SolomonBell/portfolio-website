@@ -51,6 +51,16 @@ describe("groupByDay", () => {
     expect(day.main.map((m) => m.title)).toEqual(["Test", "Easy ride"]);
   });
 
+  it("counts long warm-ups and cool-downs but never names them", () => {
+    const [day] = group([
+      session("a", "2026-12-28", { minutes: 40, title: "Erg Warm-Up" }),
+      session("b", "2026-12-28", { minutes: 20, title: "Fall Speed Order", isKey: true }),
+      session("c", "2026-12-28", { minutes: 30, title: "Cool Down" }),
+    ]);
+    expect(day).toMatchObject({ minutes: 90, moreCount: 2 });
+    expect(day.main.map((m) => m.title)).toEqual(["Fall Speed Order"]);
+  });
+
   it("puts rest days in order", () => {
     const days = group([session("a", "2026-12-28"), session("b", "2026-12-30")], ["2026-12-29"]);
     expect(days.map((d) => [d.date, d.main.length])).toEqual([
