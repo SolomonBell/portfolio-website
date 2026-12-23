@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildPortfolioSnapshot, SnapshotBuildError } from "./build-portfolio-snapshot";
+import { normalizeApiStocksResponse } from "./market-data/apistocks";
 import type { DailyPricePoint, MarketDataProvider } from "./market-data/provider";
 import type { Transaction } from "./portfolio";
 
@@ -549,5 +550,47 @@ describe("starting at the market open", () => {
         start: "open",
       })
     ).rejects.toThrow(/2026-12-21; missing: MSFT/);
+  });
+});
+
+describe("APIStocks rows with a zero close", () => {
+  it("ends on the last good day, with normal returns and allocations", async () => {
+    // As on Dec 22, 2026: a good Dec 21 (opening and closing prices), then
+    // Dec 22 rows with Close = 0 for every symbol. Fed through the real
+    // APIStocks normalization.
+    const raw = (open: number, close: number) =>
+      normalizeApiStocksResponse("X", {
+        Results: [
+          { Date: "2026-12-21", Open: open, Close: close },
+          { Date: "2026-12-22", Open: 0, Close: 0 },
+        ],
+      });
+    const result = await buildPortfolioSnapshot({
+      transactions: [
+        { id: "d1", date: "2026-12-21", type: "DEPOSIT", amount: 200 },
+        { id: "b1", date: "2026-12-21", type: "BUY", ticker: "AAPL", shares: 1, price: 100 },
+        { id: "b2", date: "2026-12-21", type: "BUY", ticker: "MSFT", shares: 2, price: 50 },
+      ],
+      provider: mockProvider({
+        AAPL: raw(100, 110),
+        MSFT: raw(50, 50),
+        SPY: raw(400, 404),
+        QQQ: raw(300, 297),
+      }),
+      dateEnd: "2026-12-22",
+      start: "open",
+    });
+
+    if (result.status !== "ready") throw new Error("expected ready");
+    const { asOfDate, performance, holdings } = result.snapshot;
+    expect(asOfDate).toBe("2026-12-21");
+    expect(performance.map((p) => p.date)).toEqual(["2026-12-21T14:30:00.000Z", "2026-12-21"]);
+    expect(performance[1].portfolio).toBeCloseTo(5, 6); // 210 / 200
+    expect(performance[1].spy).toBeCloseTo(1, 6);
+    expect(performance[1].qqq).toBeCloseTo(-1, 6);
+    expect(holdings.map((h) => [h.ticker, Math.round(h.allocationPct * 100) / 100])).toEqual([
+      ["AAPL", 52.38], // 110 / 210
+      ["MSFT", 47.62], // 100 / 210
+    ]);
   });
 });

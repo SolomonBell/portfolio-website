@@ -87,7 +87,8 @@ export function normalizeApiStocksResponse(symbol: string, body: unknown): Daily
   }
 
   const results = (body as ApiStocksResponse).Results;
-  const points: DailyPricePoint[] = results.map((row, i) => {
+  const points: DailyPricePoint[] = [];
+  results.forEach((row, i) => {
     if (typeof row?.Date !== "string" || row.Date.length === 0) {
       throw new MarketDataError(`APIStocks result ${i} for ${symbol} has an invalid Date field`);
     }
@@ -96,11 +97,15 @@ export function normalizeApiStocksResponse(symbol: string, body: unknown): Daily
         `APIStocks result ${i} for ${symbol} (${row.Date}) has an invalid Close field`
       );
     }
-    return {
+    // APIStocks has returned rows with Close = 0 for a day it hadn't
+    // priced yet (Dec 22, 2026), which valued everything at -100%. Drop
+    // them: the day is treated as not published, like a missing row.
+    if (row.Close <= 0) return;
+    points.push({
       date: row.Date,
       close: row.Close,
       ...(isFiniteNumber(row.Open) && row.Open > 0 ? { open: row.Open } : {}),
-    };
+    });
   });
 
   return [...points].sort((a, b) => a.date.localeCompare(b.date));
@@ -161,7 +166,9 @@ async function fetchDailyCloses(
  * throws, so an empty response is asked for again on the next build instead
  * of being reused for 24 hours. Cache hits also skip the rate limiter.
  */
-const cachedDailyCloses = unstable_cache(fetchDailyCloses, ["apistocks-daily"], {
+// "-v2" since Dec 23, 2026: a new key so the responses with $0 closes
+// cached under "apistocks-daily" aren't reused after the deploy.
+const cachedDailyCloses = unstable_cache(fetchDailyCloses, ["apistocks-daily-v2"], {
   revalidate: 86400,
   tags: [MARKET_DATA_TAG],
 });

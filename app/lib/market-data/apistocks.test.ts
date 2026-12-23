@@ -79,6 +79,27 @@ describe("4 — empty results", () => {
   });
 });
 
+describe("4b — zero or negative closes", () => {
+  it("drops a row whose Close is 0 or negative and keeps the good rows", () => {
+    const body = fixture([
+      { Date: "2026-12-19", Close: -1 },
+      { Date: "2026-12-21", Close: 100 },
+      { Date: "2026-12-22", Close: 0 },
+    ]);
+    expect(normalizeApiStocksResponse("SPY", body)).toEqual([
+      { date: "2026-12-21", close: 100, open: 100 },
+    ]);
+  });
+
+  it("returns [] when every row has a zero Close", () => {
+    const body = fixture([
+      { Date: "2026-12-22", Close: 0 },
+      { Date: "2026-12-23", Close: 0 },
+    ]);
+    expect(normalizeApiStocksResponse("SPY", body)).toEqual([]);
+  });
+});
+
 describe("5 — invalid result fields", () => {
   it("throws on a missing Date", () => {
     const body = { Metadata: {}, Results: [{ Close: 100 }] };
