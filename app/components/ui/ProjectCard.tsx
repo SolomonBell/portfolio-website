@@ -35,8 +35,8 @@ export default function ProjectCard({ project }: { project: Project }) {
       )}
 
       <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <h3 className="font-medium text-white">{project.title}</h3>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/70">
+        <h3 className="text-center font-medium text-white">{project.title}</h3>
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-white/70">
           {project.subtitle}
           {project.collaboration === "collaborative" && (
             <a
@@ -74,7 +74,7 @@ export default function ProjectCard({ project }: { project: Project }) {
         </ul>
 
         {(project.links.length > 0 || project.teamMembers) && (
-          <div className="mt-auto flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 pt-3 text-sm">
+          <div className="mt-auto flex flex-wrap justify-center gap-x-5 gap-y-1 border-t border-white/10 pt-3 text-sm">
             {project.teamMembers && <span className="text-white/60">Team</span>}
             {[...project.links, ...(project.teamMembers ?? [])].map((link) => (
               <a
