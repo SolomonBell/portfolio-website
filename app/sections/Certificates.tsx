@@ -1,4 +1,4 @@
-import CertFlipCard, { type Certificate } from "../components/ui/CertFlipCard";
+import CertCard, { type Certificate } from "../components/ui/CertCard";
 
 const certificates: Certificate[] = [
   {
@@ -59,7 +59,7 @@ export default function Certificates() {
 
       <div className="mt-8 flex gap-4 overflow-x-auto pb-2 sm:gap-6">
         {certificates.map((cert) => (
-          <CertFlipCard key={cert.id} cert={cert} />
+          <CertCard key={cert.id} cert={cert} />
         ))}
       </div>
     </section>
