@@ -112,7 +112,6 @@ const projects: Project[] = [
       "Ruff",
       "Git",
       "CLI Development",
-      "Prompt Engineering",
     ],
     links: [
       {
