@@ -179,7 +179,8 @@ export default function Projects() {
         Projects
       </h2>
 
-      <div className="mt-8 flex gap-4 overflow-x-auto pb-2 sm:gap-6">
+      {/* Cards share these rows, so each part lines up across the row. */}
+      <div className="mt-8 grid grid-flow-col auto-cols-max grid-rows-[repeat(6,auto)] gap-x-4 overflow-x-auto pb-2 sm:gap-x-6">
         {projects.map((project) => (
           <ProjectCard key={project.title} project={project} />
         ))}
