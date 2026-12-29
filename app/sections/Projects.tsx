@@ -184,7 +184,7 @@ const projects: Project[] = [
     ],
     subtitle: "Personal Project",
     image: "/images/flashcards-preview.jpg",
-    collaborationHref: "https://www.downtownschoolseattle.org/",
+    imageFit: "contain",
   },
 ];
 
