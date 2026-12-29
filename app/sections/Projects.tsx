@@ -92,8 +92,6 @@ const projects: Project[] = [
     ],
     subtitle: "Personal Project",
     image: "/images/software-factory-preview.jpg",
-    attribution:
-      "I set the goals, operating policies, and approval boundaries, and used Claude Code and Codex for the implementation.",
   },
   {
     title: "Strategy Foundry",
