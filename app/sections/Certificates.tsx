@@ -11,8 +11,6 @@ const certificates: Certificate[] = [
       "Fixed Income",
       "Equities",
       "Capital Markets",
-      "Bonds",
-      "Equity Capital Markets",
     ],
   },
   {
@@ -21,15 +19,10 @@ const certificates: Certificate[] = [
     subtitle: "University of Michigan · 76 hours",
     image: "/images/certificates/python-for-everybody.jpg",
     skills: [
-      "Python",
       "SQL",
-      "SQLite",
+      "Data Analysis",
       "Data Visualization",
       "Web Scraping",
-      "REST APIs",
-      "JSON",
-      "XML",
-      "Data Analysis",
     ],
   },
   {
@@ -39,10 +32,9 @@ const certificates: Certificate[] = [
     image: "/images/certificates/intro-programming.jpg",
     skills: [
       "Java",
-      "Object-Oriented Programming",
-      "Debugging",
       "Data Structures",
       "Algorithm Analysis",
+      "Debugging",
     ],
   },
 ];
