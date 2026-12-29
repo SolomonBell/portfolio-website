@@ -83,6 +83,9 @@ const projects: Project[] = [
       "pytest",
       "Ruff",
       "Git",
+      "Multi-Agent Systems",
+      "CLI Development",
+      "Prompt Engineering",
     ],
     links: [
       {
@@ -164,6 +167,8 @@ const projects: Project[] = [
       "JavaScript",
       "Node.js",
       "Supabase",
+      "PostgreSQL",
+      "Anthropic Claude API",
       "REST APIs",
       "Spaced Repetition",
       "Analytics",
