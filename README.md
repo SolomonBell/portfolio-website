@@ -2,7 +2,7 @@
 
 ## Overview
 
-A personal portfolio website for **[solomonbell.com](https://solomonbell.com)**, built with Next.js (App Router), React, TypeScript, and Tailwind CSS. The site presents projects, certificates, athletics, and contact information through a cohesive dark-themed UI with an interactive flip-card system, alongside a **Personal Investment Portfolio** showcase section built on a fully custom, tested financial engine.
+A personal portfolio website for **[solomonbell.com](https://solomonbell.com)**, built with Next.js (App Router), React, TypeScript, and Tailwind CSS. The site presents projects, certificates, athletics, and contact information through a cohesive dark-themed UI, alongside a **Personal Investment Portfolio** showcase section built on a fully custom, tested financial engine.
 
 **Important:** the Investing section shows a **hypothetical portfolio**. No real money is invested and no trades were placed; it is labeled that way on the page. See [Investing / Portfolio Section](#investing--portfolio-section) below.
 
@@ -25,7 +25,7 @@ The site is deployed on Vercel with the custom domain managed through Cloudflare
 
 ## Features
 
-- **Interactive flip cards** — project and certificate cards reveal detail on hover (desktop) or tap (mobile), using pointer-type detection to drive distinct interaction modes
+- **Project and certificate cards** — each card shows its image, details, skills and links up front, in a horizontally scrolling row
 - **Horizontal scroll carousels** — projects and certificates browse naturally on any screen size without pagination
 - **Personal Investment Portfolio showcase** — an interactive performance chart, benchmark comparison, and holdings display; see [below](#investing--portfolio-section) for full detail
 - **Responsive, mobile-first layout** — consistent experience across phones, tablets, and desktops
@@ -45,8 +45,8 @@ app/
 ├── components/
 │   ├── Navbar.tsx               # Sticky nav with anchor links
 │   └── ui/
-│       ├── ProjectFlipCard.tsx       # Project variant — image front, skills + links back
-│       ├── CertFlipCard.tsx          # Certificate variant — image front, skills back
+│       ├── ProjectCard.tsx           # Project card: image, description, skills, links
+│       ├── CertCard.tsx              # Certificate card: image, issuer, skills
 │       ├── PerformanceChart.tsx      # Recharts line chart + hover tooltip for Investing
 │       ├── TrainingStrip.tsx         # Sideways-scrolling training log for Athletics
 │       ├── MoreSessions.tsx          # "+ N more" session popup on a training day card
@@ -55,10 +55,10 @@ app/
 ├── sections/
 │   ├── Hero.tsx                 # Name, degree, school
 │   ├── About.tsx                 # Photo and short introduction
-│   ├── Projects.tsx              # Horizontal scroll of ProjectFlipCards
+│   ├── Projects.tsx              # Horizontal scroll of ProjectCards
 │   ├── Investing.tsx             # Investing section — server component (loads the snapshot)
 │   ├── InvestingClient.tsx       # Investing section — interactive client UI (chart, ranges, holdings)
-│   ├── Certificates.tsx          # Horizontal scroll of CertFlipCards
+│   ├── Certificates.tsx          # Horizontal scroll of CertCards
 │   ├── Athletics.tsx             # Rowing background and training
 │   └── Contact.tsx               # Email, LinkedIn, GitHub, Resume links
 │
@@ -90,7 +90,7 @@ public/
 └── images/                       # Project and certificate preview images
 ```
 
-**Server vs. client boundary:** most components (layout, page, and static sections) are React Server Components. Components with interactivity — the flip cards, the Investing section's range controls and chart tooltip — are marked `"use client"`, keeping the client-side JavaScript bundle minimal elsewhere.
+**Server vs. client boundary:** most components (layout, page, and static sections) are React Server Components. Components with interactivity — the Investing section's range controls and chart tooltip — are marked `"use client"`, keeping the client-side JavaScript bundle minimal elsewhere.
 
 ## Local Development
 
@@ -425,7 +425,7 @@ GitHub → Vercel → solomonbell.com
 - Integrate a lightweight CMS (e.g. Contentlayer or MDX) to manage project and certificate data without touching component code
 - Expand the Certificates section with additional coursework and professional certifications
 - Add scroll-triggered entrance animations using the Intersection Observer API
-- Improve accessibility with ARIA labels on interactive cards and skip-to-content navigation
+- Improve accessibility with ARIA labels on cards and skip-to-content navigation
 
 ## Author
 

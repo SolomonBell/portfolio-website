@@ -1,4 +1,4 @@
-import ProjectFlipCard, { type Project } from "../components/ui/ProjectFlipCard";
+import ProjectCard, { type Project } from "../components/ui/ProjectCard";
 
 const projects: Project[] = [
   {
@@ -40,7 +40,7 @@ const projects: Project[] = [
   {
     title: "Moving Vehicle System",
     description:
-      "Production cloud automation platform managing the complete truck rental lifecycle for a commercial self-storage company — synchronizing bookings, processing payments, generating electronic lease documents, and delivering automated SMS and email notifications through an event-driven workflow.",
+      "Cloud automation platform managing the complete truck rental lifecycle for a self-storage company: bookings, payments, electronic leases, and automated SMS and email notifications.",
     skills: [
       "Google Apps Script",
       "Pipedream",
@@ -76,7 +76,7 @@ const projects: Project[] = [
   {
     title: "Strategy Foundry",
     description:
-      "Built an AI-assisted quantitative research platform that transforms natural-language trading ideas into validated algorithmic strategies through automated strategy generation, LEAN backtesting, benchmark scoring, and performance analysis.",
+      "AI-assisted quantitative research platform that turns natural-language trading ideas into algorithmic strategies through automated generation, LEAN backtesting, and benchmark scoring.",
     skills: [
       "Python",
       "LEAN Engine",
@@ -104,7 +104,7 @@ const projects: Project[] = [
   {
     title: "DropletML",
     description:
-      "Developing CNN-based crystallization phase classification for aerosol droplets as part of a four-person Senior Design team at Bucknell University. Building upon a desktop application developed by a previous four-person team, which implemented the UI/UX and automated droplet detection and tracking, our work focuses on machine learning classification of droplet crystallization phases.",
+      "Developing CNN-based crystallization phase classification for aerosol droplets as part of a four-person Senior Design team at Bucknell University.",
     skills: [
       "Python",
       "Computer Vision",
@@ -122,7 +122,7 @@ const projects: Project[] = [
     collaboration: "collaborative",
     collaborationHref: "https://www.bucknell.edu/",
     attribution:
-      "Building on a previous Senior Design team's UI/UX and droplet detection/tracking system. Our team focuses on CNN-based crystallization phase classification.",
+      "Building on a previous Senior Design team's UI/UX and droplet detection/tracking system.",
     teamMembers: [
       {
         label: "Alex Searle",
@@ -141,7 +141,7 @@ const projects: Project[] = [
   {
     title: "Flashcards Platform",
     description:
-      "Built a spaced-repetition web app for multi-user classrooms with shared decks, AI grading, and flashcard generation. Implemented staged recall algorithms, dual-storage architecture, a Node.js AI proxy, and session analytics with CSV export while refining the product through stakeholder interviews.",
+      "Spaced-repetition web app for multi-user classrooms with shared decks, AI grading, flashcard generation, and session analytics with CSV export.",
     skills: [
       "JavaScript",
       "Node.js",
@@ -164,7 +164,6 @@ const projects: Project[] = [
     ],
     subtitle: "Personal Project",
     image: "/images/flashcards-preview.jpg",
-    imageFit: "contain",
     collaboration: "collaborative",
     collaborationHref: "https://www.downtownschoolseattle.org/",
   },
@@ -182,7 +181,7 @@ export default function Projects() {
 
       <div className="mt-8 flex gap-4 overflow-x-auto pb-2 sm:gap-6">
         {projects.map((project) => (
-          <ProjectFlipCard key={project.title} project={project} />
+          <ProjectCard key={project.title} project={project} />
         ))}
       </div>
     </section>
