@@ -6,16 +6,13 @@ const projects: Project[] = [
     description:
       "Automated maintenance booking system for a self-storage business, handling scheduling, intake, payments, and confirmations through a unified workflow.",
     skills: [
-      "Google Apps Script",
       "Pipedream",
       "Stripe API",
-      "DocuSeal API",
       "SendGrid",
       "Google Workspace APIs",
       "Webhooks",
       "Multi-System Orchestration",
       "Event-Driven Architecture",
-      "Serverless Backend",
     ],
     links: [
       {
@@ -42,15 +39,12 @@ const projects: Project[] = [
       "Cloud automation platform managing the complete truck rental lifecycle for a self-storage company: bookings, payments, electronic leases, and automated SMS and email notifications.",
     skills: [
       "Google Apps Script",
-      "Pipedream",
-      "Stripe API",
       "DocuSeal API",
       "Twilio",
-      "SendGrid",
-      "Google Workspace",
-      "Webhooks",
-      "Event-Driven",
-      "Serverless",
+      "Serverless Backend",
+      "State Machines",
+      "Concurrency Control",
+      "Job Scheduling",
     ],
     links: [
       {
@@ -76,11 +70,9 @@ const projects: Project[] = [
     description:
       "Turns GitHub issues into tested, reviewed pull requests using separate AI agents to plan, build, and review each change, while I decide what merges.",
     skills: [
-      "Python",
       "GitHub Actions",
       "Claude Code",
       "Codex",
-      "pytest",
       "Ruff",
       "Git",
       "Multi-Agent Systems",
@@ -106,12 +98,8 @@ const projects: Project[] = [
       "QuantConnect",
       "Docker",
       "Anthropic Claude API",
-      "Claude Code",
       "Pydantic",
       "pytest",
-      "Ruff",
-      "Git",
-      "CLI Development",
     ],
     links: [
       {
@@ -127,7 +115,6 @@ const projects: Project[] = [
     description:
       "Developing CNN-based crystallization phase classification for aerosol droplets as part of a four-person Senior Design team at Bucknell University.",
     skills: [
-      "Python",
       "Computer Vision",
       "Machine Learning",
       "CNNs",
@@ -167,7 +154,6 @@ const projects: Project[] = [
       "Node.js",
       "Supabase",
       "PostgreSQL",
-      "Anthropic Claude API",
       "REST APIs",
       "Spaced Repetition",
       "Analytics",
