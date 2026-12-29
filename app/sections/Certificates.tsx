@@ -57,7 +57,8 @@ export default function Certificates() {
         Certificates
       </h2>
 
-      <div className="mt-8 flex gap-4 overflow-x-auto pb-2 sm:gap-6">
+      {/* Cards share these rows, so each part lines up across the row. */}
+      <div className="mt-8 grid grid-flow-col auto-cols-max grid-rows-[repeat(4,auto)] gap-x-4 overflow-x-auto pb-2 sm:gap-x-6">
         {certificates.map((cert) => (
           <CertCard key={cert.id} cert={cert} />
         ))}
