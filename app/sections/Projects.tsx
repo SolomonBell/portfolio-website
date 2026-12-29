@@ -34,7 +34,6 @@ const projects: Project[] = [
     subtitle: "Client Project",
     image: "/images/maintenance-script.jpg",
     imageFit: "contain",
-    collaboration: "collaborative",
     collaborationHref: "https://www.reliablestorage.com/",
   },
   {
@@ -70,8 +69,32 @@ const projects: Project[] = [
     subtitle: "Client Project",
     image: "/images/maintenance-script.jpg",
     imageFit: "contain",
-    collaboration: "collaborative",
     collaborationHref: "https://www.reliablestorage.com/",
+  },
+  {
+    title: "Software Factory",
+    description:
+      "Turns GitHub issues into tested, reviewed pull requests using separate AI agents to plan, build, and review each change, while I decide what merges.",
+    skills: [
+      "Python",
+      "GitHub Actions",
+      "Claude Code",
+      "Codex",
+      "pytest",
+      "Ruff",
+      "Git",
+      "Multi-Agent Systems",
+      "CLI Development",
+      "Fault Tolerance",
+    ],
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/SolomonBell/software-factory",
+      },
+    ],
+    subtitle: "Personal Project",
+    image: "/images/software-factory-preview.jpg",
   },
   {
     title: "Strategy Foundry",
@@ -99,7 +122,6 @@ const projects: Project[] = [
     ],
     subtitle: "Personal Project",
     image: "/images/strategy-foundry-preview.jpg",
-    collaboration: "solo",
   },
   {
     title: "DropletML",
@@ -119,10 +141,9 @@ const projects: Project[] = [
     links: [],
     subtitle: "Senior Design Project",
     image: "/images/dropletml-preview.jpg",
-    collaboration: "collaborative",
     collaborationHref: "https://www.bucknell.edu/",
     attribution:
-      "Building on a previous Senior Design team's UI/UX and droplet detection/tracking system.",
+      "Builds on a prior team's UI/UX and droplet detection/tracking.",
     teamMembers: [
       {
         label: "Alex Searle",
@@ -146,6 +167,8 @@ const projects: Project[] = [
       "JavaScript",
       "Node.js",
       "Supabase",
+      "PostgreSQL",
+      "Anthropic Claude API",
       "REST APIs",
       "Spaced Repetition",
       "Analytics",
@@ -164,8 +187,7 @@ const projects: Project[] = [
     ],
     subtitle: "Personal Project",
     image: "/images/flashcards-preview.jpg",
-    collaboration: "collaborative",
-    collaborationHref: "https://www.downtownschoolseattle.org/",
+    imageFit: "contain",
   },
 ];
 

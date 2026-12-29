@@ -11,7 +11,6 @@ export type Project = {
   subtitle?: string;
   image?: string;
   imageFit?: "cover" | "contain";
-  collaboration?: "solo" | "collaborative";
   collaborationHref?: string;
   attribution?: string;
   teamMembers?: ProjectLink[];
@@ -35,35 +34,24 @@ export default function ProjectCard({ project }: { project: Project }) {
       </div>
 
       <h3 className="px-4 pt-4 text-center sm:px-5 sm:pt-5 font-medium text-white">{project.title}</h3>
-      <div className="mt-1 flex flex-wrap content-start items-center justify-center gap-x-2 px-2 sm:px-5 gap-y-1 text-sm text-white/70">
-        {project.subtitle}
-        {project.collaboration === "collaborative" && (
+      <p className="mt-1 px-4 text-center text-sm text-white/70 sm:px-5">
+        {project.collaborationHref ? (
           <a
             href={project.collaborationHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${PILL} text-neutral-400 whitespace-nowrap hover:text-neutral-200 hover:border-white/30 transition`}
+            className="hover:text-neutral-200 transition"
           >
-            Built in Collaboration
+            {project.subtitle}
           </a>
+        ) : (
+          project.subtitle
         )}
-        {project.collaboration === "solo" && (
-          <span className={`${PILL} text-neutral-400 whitespace-nowrap`}>
-            Built Independently
-          </span>
-        )}
-      </div>
+      </p>
 
-      <div className="mt-3 px-4 sm:px-5">
-        <p className="text-sm leading-relaxed text-neutral-300">
-          {project.description}
-        </p>
-        {project.attribution && (
-          <p className="mt-2 text-xs leading-snug text-neutral-400">
-            {project.attribution}
-          </p>
-        )}
-      </div>
+      <p className="mt-3 px-4 text-sm leading-relaxed text-neutral-300 sm:px-5">
+        {project.description}
+      </p>
 
       <ul className="mt-3 mb-4 flex flex-wrap content-start justify-center gap-1.5 px-4 sm:px-5">
         {project.skills.map((skill) => (
@@ -73,8 +61,8 @@ export default function ProjectCard({ project }: { project: Project }) {
         ))}
       </ul>
 
-      {(project.links.length > 0 || project.teamMembers) && (
-        <div className="mx-4 mb-4 flex flex-wrap content-start justify-center gap-x-5 gap-y-1 border-t border-white/10 pt-3 text-sm sm:mx-5 sm:mb-5">
+      <div className="mx-4 mb-4 border-t border-white/10 pt-3 sm:mx-5 sm:mb-5">
+        <div className={`flex flex-wrap justify-center gap-y-1 ${project.teamMembers ? "gap-x-3 text-xs leading-5" : "gap-x-5 text-sm"}`}>
           {project.teamMembers && <span className="text-white/60">Team</span>}
           {[...project.links, ...(project.teamMembers ?? [])].map((link) => (
             <a
@@ -88,7 +76,12 @@ export default function ProjectCard({ project }: { project: Project }) {
             </a>
           ))}
         </div>
-      )}
+        {project.attribution && (
+          <p className="mt-3 text-center text-xs leading-snug text-neutral-400">
+            {project.attribution}
+          </p>
+        )}
+      </div>
     </article>
   );
 }
