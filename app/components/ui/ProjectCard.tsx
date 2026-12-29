@@ -49,16 +49,9 @@ export default function ProjectCard({ project }: { project: Project }) {
         )}
       </p>
 
-      <div className="mt-3 px-4 sm:px-5">
-        <p className="text-sm leading-relaxed text-neutral-300">
-          {project.description}
-        </p>
-        {project.attribution && (
-          <p className="mt-2 text-xs leading-snug text-neutral-400">
-            {project.attribution}
-          </p>
-        )}
-      </div>
+      <p className="mt-3 px-4 text-sm leading-relaxed text-neutral-300 sm:px-5">
+        {project.description}
+      </p>
 
       <ul className="mt-3 mb-4 flex flex-wrap content-start justify-center gap-1.5 px-4 sm:px-5">
         {project.skills.map((skill) => (
@@ -68,8 +61,8 @@ export default function ProjectCard({ project }: { project: Project }) {
         ))}
       </ul>
 
-      {(project.links.length > 0 || project.teamMembers) && (
-        <div className="mx-4 mb-4 flex flex-wrap content-start justify-center gap-x-5 gap-y-1 border-t border-white/10 pt-3 text-sm sm:mx-5 sm:mb-5">
+      <div className="mx-4 mb-4 border-t border-white/10 pt-3 sm:mx-5 sm:mb-5">
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm">
           {project.teamMembers && <span className="text-white/60">Team</span>}
           {[...project.links, ...(project.teamMembers ?? [])].map((link) => (
             <a
@@ -83,7 +76,12 @@ export default function ProjectCard({ project }: { project: Project }) {
             </a>
           ))}
         </div>
-      )}
+        {project.attribution && (
+          <p className="mt-3 text-center text-xs leading-snug text-neutral-400">
+            {project.attribution}
+          </p>
+        )}
+      </div>
     </article>
   );
 }
