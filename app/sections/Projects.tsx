@@ -85,7 +85,7 @@ const projects: Project[] = [
       "Git",
       "Multi-Agent Systems",
       "CLI Development",
-      "Prompt Engineering",
+      "Fault Tolerance",
     ],
     links: [
       {
