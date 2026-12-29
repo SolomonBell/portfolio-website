@@ -17,7 +17,7 @@ export default function CertCard({ cert }: { cert: Certificate }) {
       </div>
       <h3 className="px-4 pt-4 text-center sm:px-5 sm:pt-5 font-medium text-white">{cert.title.replace("\n", " ")}</h3>
       <p className="mt-1 px-4 text-center sm:px-5 text-sm text-white/70">{cert.subtitle}</p>
-      <ul className="mt-3 mb-4 flex flex-wrap content-start gap-1.5 px-4 sm:mb-5 sm:px-5">
+      <ul className="mt-3 mb-4 flex flex-wrap content-start justify-center gap-1.5 px-4 sm:mb-5 sm:px-5">
         {cert.skills.map((skill) => (
           <li
             key={skill}

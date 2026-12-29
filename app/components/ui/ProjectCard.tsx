@@ -65,7 +65,7 @@ export default function ProjectCard({ project }: { project: Project }) {
         )}
       </div>
 
-      <ul className="mt-3 mb-4 flex flex-wrap content-start gap-1.5 px-4 sm:px-5">
+      <ul className="mt-3 mb-4 flex flex-wrap content-start justify-center gap-1.5 px-4 sm:px-5">
         {project.skills.map((skill) => (
           <li key={skill} className={`${PILL} text-neutral-200`}>
             {skill}
