@@ -142,7 +142,7 @@ const projects: Project[] = [
     image: "/images/dropletml-preview.jpg",
     collaborationHref: "https://www.bucknell.edu/",
     attribution:
-      "Building on a previous Senior Design team's UI/UX and droplet detection/tracking system.",
+      "Builds on a prior team's UI/UX and droplet detection/tracking.",
     teamMembers: [
       {
         label: "Alex Searle",

@@ -62,7 +62,7 @@ export default function ProjectCard({ project }: { project: Project }) {
       </ul>
 
       <div className="mx-4 mb-4 border-t border-white/10 pt-3 sm:mx-5 sm:mb-5">
-        <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm">
+        <div className={`flex flex-wrap justify-center gap-y-1 ${project.teamMembers ? "gap-x-3 text-xs leading-5" : "gap-x-5 text-sm"}`}>
           {project.teamMembers && <span className="text-white/60">Team</span>}
           {[...project.links, ...(project.teamMembers ?? [])].map((link) => (
             <a
