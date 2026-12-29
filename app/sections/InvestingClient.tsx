@@ -131,7 +131,7 @@ function PortfolioPanel({ snapshot, live }: { snapshot: PortfolioSnapshot; live:
           </h3>
         )}
 
-        <div className="flex gap-4 overflow-x-auto border-b border-white/10 sm:gap-6">
+        <div className="flex justify-center-safe gap-3 overflow-x-auto border-b border-white/10 sm:gap-6">
           {RANGE_OPTIONS.map((r) => (
             <button
               key={r}
