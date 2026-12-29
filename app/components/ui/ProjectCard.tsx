@@ -11,7 +11,6 @@ export type Project = {
   subtitle?: string;
   image?: string;
   imageFit?: "cover" | "contain";
-  collaboration?: "solo" | "collaborative";
   collaborationHref?: string;
   attribution?: string;
   teamMembers?: ProjectLink[];
@@ -35,24 +34,20 @@ export default function ProjectCard({ project }: { project: Project }) {
       </div>
 
       <h3 className="px-4 pt-4 text-center sm:px-5 sm:pt-5 font-medium text-white">{project.title}</h3>
-      <div className="mt-1 flex flex-wrap content-start items-center justify-center gap-x-2 px-2 sm:px-5 gap-y-1 text-sm text-white/70">
-        {project.subtitle}
-        {project.collaboration === "collaborative" && (
+      <p className="mt-1 px-4 text-center text-sm text-white/70 sm:px-5">
+        {project.collaborationHref ? (
           <a
             href={project.collaborationHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${PILL} text-neutral-400 whitespace-nowrap hover:text-neutral-200 hover:border-white/30 transition`}
+            className="hover:text-neutral-200 transition"
           >
-            Built in Collaboration
+            {project.subtitle}
           </a>
+        ) : (
+          project.subtitle
         )}
-        {project.collaboration === "solo" && (
-          <span className={`${PILL} text-neutral-400 whitespace-nowrap`}>
-            Built Independently
-          </span>
-        )}
-      </div>
+      </p>
 
       <div className="mt-3 px-4 sm:px-5">
         <p className="text-sm leading-relaxed text-neutral-300">

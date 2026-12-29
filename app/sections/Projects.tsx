@@ -34,7 +34,6 @@ const projects: Project[] = [
     subtitle: "Client Project",
     image: "/images/maintenance-script.jpg",
     imageFit: "contain",
-    collaboration: "collaborative",
     collaborationHref: "https://www.reliablestorage.com/",
   },
   {
@@ -70,7 +69,6 @@ const projects: Project[] = [
     subtitle: "Client Project",
     image: "/images/maintenance-script.jpg",
     imageFit: "contain",
-    collaboration: "collaborative",
     collaborationHref: "https://www.reliablestorage.com/",
   },
   {
@@ -99,7 +97,6 @@ const projects: Project[] = [
     ],
     subtitle: "Personal Project",
     image: "/images/strategy-foundry-preview.jpg",
-    collaboration: "solo",
   },
   {
     title: "DropletML",
@@ -119,7 +116,6 @@ const projects: Project[] = [
     links: [],
     subtitle: "Senior Design Project",
     image: "/images/dropletml-preview.jpg",
-    collaboration: "collaborative",
     collaborationHref: "https://www.bucknell.edu/",
     attribution:
       "Building on a previous Senior Design team's UI/UX and droplet detection/tracking system.",
@@ -164,7 +160,6 @@ const projects: Project[] = [
     ],
     subtitle: "Personal Project",
     image: "/images/flashcards-preview.jpg",
-    collaboration: "collaborative",
     collaborationHref: "https://www.downtownschoolseattle.org/",
   },
 ];
