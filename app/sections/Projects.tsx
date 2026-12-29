@@ -2,65 +2,29 @@ import ProjectCard, { type Project } from "../components/ui/ProjectCard";
 
 const projects: Project[] = [
   {
-    title: "Maintenance Booking System",
+    title: "Reliable Storage",
+    subtitle: "Software Engineering Internship",
     description:
-      "Automated maintenance booking system for a self-storage business, handling scheduling, intake, payments, and confirmations through a unified workflow.",
-    skills: [
-      "Pipedream",
-      "Stripe API",
-      "SendGrid",
-      "Google Workspace APIs",
-      "Webhooks",
-      "Multi-System Orchestration",
-      "Event-Driven Architecture",
-    ],
+      "As the sole developer, I automated maintenance bookings for seven locations and vehicle rentals for four. I wrote 49 regression tests for the rental workflow.",
+    skills: ["Google Apps Script", "Stripe", "DocuSeal", "Twilio"],
     links: [
       {
-        label: "GitHub",
-        href: "https://github.com/SolomonBell/reliable-storage-script",
+        label: "Maintenance code",
+        href: "https://github.com/SolomonBell/maintenance-script",
       },
       {
-        label: "Video Walkthrough",
+        label: "Maintenance demo",
         href: "https://www.youtube.com/watch?v=v4nrowu-jsk",
       },
       {
-        label: "Company Site",
-        href: "https://www.reliablestorage.com/",
-      },
-    ],
-    subtitle: "Client Project",
-    image: "/images/maintenance-script.jpg",
-    imageFit: "contain",
-    collaborationHref: "https://www.reliablestorage.com/",
-  },
-  {
-    title: "Moving Vehicle System",
-    description:
-      "Cloud automation platform managing the complete truck rental lifecycle for a self-storage company: bookings, payments, electronic leases, and automated SMS and email notifications.",
-    skills: [
-      "Google Apps Script",
-      "DocuSeal API",
-      "Twilio",
-      "Serverless Backend",
-      "State Machines",
-      "Concurrency Control",
-      "Job Scheduling",
-    ],
-    links: [
-      {
-        label: "GitHub",
-        href: "https://github.com/SolomonBell/truck-script",
+        label: "Rental code",
+        href: "https://github.com/SolomonBell/vehicle-script",
       },
       {
-        label: "Video Walkthrough",
+        label: "Rental demo",
         href: "https://youtu.be/dwMCak1l98M",
       },
-      {
-        label: "Company Site",
-        href: "https://www.reliablestorage.com/",
-      },
     ],
-    subtitle: "Client Project",
     image: "/images/maintenance-script.jpg",
     imageFit: "contain",
     collaborationHref: "https://www.reliablestorage.com/",
@@ -68,17 +32,8 @@ const projects: Project[] = [
   {
     title: "Software Factory",
     description:
-      "Turns GitHub issues into tested, reviewed pull requests using separate AI agents to plan, build, and review each change, while I decide what merges.",
-    skills: [
-      "GitHub Actions",
-      "Claude Code",
-      "Codex",
-      "Ruff",
-      "Git",
-      "Multi-Agent Systems",
-      "CLI Development",
-      "Fault Tolerance",
-    ],
+      "I set the rules for AI agents that plan, code, and test changes from GitHub issues. I review the pull requests and decide what merges.",
+    skills: ["Python", "GitHub Actions", "Claude Code", "Codex"],
     links: [
       {
         label: "GitHub",
@@ -91,16 +46,8 @@ const projects: Project[] = [
   {
     title: "Strategy Foundry",
     description:
-      "AI-assisted quantitative research platform that turns natural-language trading ideas into algorithmic strategies through automated generation, LEAN backtesting, and benchmark scoring.",
-    skills: [
-      "Python",
-      "LEAN Engine",
-      "QuantConnect",
-      "Docker",
-      "Anthropic Claude API",
-      "Pydantic",
-      "pytest",
-    ],
+      "Turns a trading idea written in plain English into a strategy, backtests it in QuantConnect LEAN, and compares its performance with a benchmark.",
+    skills: ["Python", "QuantConnect LEAN", "Docker", "Claude API"],
     links: [
       {
         label: "GitHub",
@@ -113,17 +60,8 @@ const projects: Project[] = [
   {
     title: "DropletML",
     description:
-      "Developing CNN-based crystallization phase classification for aerosol droplets as part of a four-person Senior Design team at Bucknell University.",
-    skills: [
-      "Computer Vision",
-      "Machine Learning",
-      "CNNs",
-      "Image Classification",
-      "PyQt",
-      "Model Evaluation",
-      "Video Processing",
-      "Scientific Computing",
-    ],
+      "Our team is designing a tool to detect when droplets change crystallization phases in microscopy videos. I compared model options and helped plan how to test them.",
+    skills: ["Computer Vision", "CNNs", "Model Evaluation"],
     links: [],
     subtitle: "Senior Design Project",
     image: "/images/dropletml-preview.jpg",
@@ -148,18 +86,8 @@ const projects: Project[] = [
   {
     title: "Flashcards Platform",
     description:
-      "Spaced-repetition web app for multi-user classrooms with shared decks, AI grading, flashcard generation, and session analytics with CSV export.",
-    skills: [
-      "JavaScript",
-      "Node.js",
-      "Supabase",
-      "PostgreSQL",
-      "REST APIs",
-      "Spaced Repetition",
-      "Analytics",
-      "Railway",
-      "HTML/CSS",
-    ],
+      "Students can turn PDFs into shared decks, practice with spaced repetition, and track their progress across study sessions.",
+    skills: ["JavaScript", "Node.js", "Supabase"],
     links: [
       {
         label: "Live Site",
@@ -167,7 +95,7 @@ const projects: Project[] = [
       },
       {
         label: "GitHub",
-        href: "https://github.com/SolomonBell/flashcards-app",
+        href: "https://github.com/SolomonBell/flashcard-platform",
       },
     ],
     subtitle: "Personal Project",
