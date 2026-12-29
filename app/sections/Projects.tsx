@@ -72,6 +72,30 @@ const projects: Project[] = [
     collaborationHref: "https://www.reliablestorage.com/",
   },
   {
+    title: "Software Factory",
+    description:
+      "Turns GitHub issues into tested, reviewed pull requests using separate AI agents to plan, build, and review each change, while I decide what merges.",
+    skills: [
+      "Python",
+      "GitHub Actions",
+      "Claude Code",
+      "Codex",
+      "pytest",
+      "Ruff",
+      "Git",
+    ],
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/SolomonBell/software-factory",
+      },
+    ],
+    subtitle: "Personal Project",
+    image: "/images/software-factory-preview.jpg",
+    attribution:
+      "I set the goals, operating policies, and approval boundaries, and used Claude Code and Codex for the implementation.",
+  },
+  {
     title: "Strategy Foundry",
     description:
       "AI-assisted quantitative research platform that turns natural-language trading ideas into algorithmic strategies through automated generation, LEAN backtesting, and benchmark scoring.",
