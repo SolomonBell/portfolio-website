@@ -109,7 +109,7 @@ function InvestingSection({ title, children }: { title: string; children: ReactN
 }
 
 function PortfolioPanel({ snapshot, live }: { snapshot: PortfolioSnapshot; live: boolean }) {
-  const [range, setRange] = useState<RangeKey>("1Y");
+  const [range, setRange] = useState<RangeKey>("Max");
   const liveSeries = HYPOTHETICAL ? HYPOTHETICAL_SERIES_META : LIVE_SERIES_META;
   const series = live ? liveSeries : SERIES_META;
   // The hypothetical portfolio puts its notes in the description instead.
