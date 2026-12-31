@@ -91,11 +91,13 @@ const projects: Project[] = [
   {
     title: "Strategy Foundry",
     description:
-      "AI-assisted quantitative research platform that turns natural-language trading ideas into algorithmic strategies through automated generation, LEAN backtesting, and benchmark scoring.",
+      "Test trading ideas in plain English, model transaction costs, and compare results with SPY on unseen data. I also verified 572 simulated trade fills against QuantConnect LEAN.",
     skills: [
       "Python",
-      "LEAN Engine",
-      "QuantConnect",
+      "QuantConnect LEAN",
+      "SQLite",
+      "Backtesting",
+      "Statistical Analysis",
       "Docker",
       "Anthropic Claude API",
       "Pydantic",
@@ -105,6 +107,10 @@ const projects: Project[] = [
       {
         label: "GitHub",
         href: "https://github.com/SolomonBell/strategy-foundry",
+      },
+      {
+        label: "Research Results",
+        href: "https://github.com/SolomonBell/strategy-foundry/blob/main/docs/stock-campaign.md",
       },
     ],
     subtitle: "Personal Project",
@@ -146,17 +152,16 @@ const projects: Project[] = [
     ],
   },
   {
-    title: "Flashcards Platform",
+    title: "FirstStepStudy — Flashcards Platform",
     description:
-      "Spaced-repetition web app for multi-user classrooms with shared decks, AI grading, flashcard generation, and session analytics with CSV export.",
+      "Students turn PDF notes into flashcards, practice with spaced repetition, and get AI feedback on their answers. Teachers can share decks and track class progress.",
     skills: [
       "JavaScript",
       "Node.js",
       "Supabase",
       "PostgreSQL",
       "REST APIs",
-      "Spaced Repetition",
-      "Analytics",
+      "Vercel Functions",
       "Railway",
       "HTML/CSS",
     ],
@@ -167,7 +172,7 @@ const projects: Project[] = [
       },
       {
         label: "GitHub",
-        href: "https://github.com/SolomonBell/flashcards-app",
+        href: "https://github.com/SolomonBell/flashcard-platform",
       },
     ],
     subtitle: "Personal Project",
